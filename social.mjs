@@ -8,13 +8,18 @@ const TAGS = {
   potd: ['#PickOfTheDay', '#FootballTips', '#BettingTips', '#Soccer'],
   recap: ['#FootballResults', '#FootballTips', '#BettingTips', '#Soccer'],
   weekly: ['#WeeklyReview', '#FootballTips', '#BettingTips', '#Soccer'],
+  banker: ['#BankerOfTheDay', '#PickOfTheDay', '#FootballTips', '#BettingTips', '#Soccer'],
+  night: ['#FootballResults', '#BetResults', '#FootballTips', '#Soccer', '#BettingTips'],
   result: ['#FootballResults', '#BetResults', '#FootballTips', '#Soccer', '#BettingTips'],
 };
 export const tagsFor = (mode, n) => (TAGS[mode] || TAGS.daily).slice(0, n);
 function shortFor(p, max) { if (p.length <= max) return p; const cut = p.slice(0, max), i = cut.lastIndexOf('\n'); return (i > 60 ? cut.slice(0, i) : cut.slice(0, max - 1)).trimEnd() + '…'; }
 export const xLink = (mode, html) => 'https://x.com/intent/post?text=' + encodeURIComponent(shortFor(plain(html).replace(/\n18\+.*$/s, ''), 190) + '\n\n' + SITE() + '\n' + tagsFor(mode, 2).join(' '));
 
+// Facebook gets only these two: the morning banker and the night results (see FB_JOBS in scheduler.mjs).
+export const FB_MODES = ['banker', 'night'];
 export async function fbPost(mode, html, env = process.env) {
+  if (!FB_MODES.includes(mode)) return 'skipped (Facebook posts the banker and night results only)';
   const id = env.FB_PAGE_ID, tok = env.FB_PAGE_TOKEN; if (!id || !tok) return 'skipped (not set up)';
   const v = env.FB_GRAPH_VERSION ? env.FB_GRAPH_VERSION + '/' : '';
   const r = await fetch(`https://graph.facebook.com/${v}${id}/feed`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ message: plain(html) + '\n\n' + tagsFor(mode, 5).join(' '), access_token: tok }), signal: AbortSignal.timeout(20000) });

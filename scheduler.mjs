@@ -3,7 +3,7 @@
 import { matchesFor, dataJson, dayAt, TZ } from './core.mjs';
 import { build, potdResult, logSlips, postedSlips, slipResult, slipLog } from './posts.mjs';
 import * as db from './persist.mjs';
-import { mirror } from './social.mjs';
+import { mirror, fbPost } from './social.mjs';
 import { settled } from './render.js';
 const T = () => process.env.TELEGRAM_BOT_TOKEN, C = () => process.env.TELEGRAM_CHAT_ID, API = () => process.env.TELEGRAM_API_BASE || 'https://api.telegram.org';
 const SITE_URL = () => (process.env.SITE_URL || 'https://zurepick.com').replace(/\/$/, '');
@@ -36,6 +36,35 @@ export async function tick(now = new Date(), deps = {}) {
   return out;
 }
 
+// Facebook Page posts (Lagos time): the banker of the day in the morning, the day's results at night.
+export const FB_JOBS = [{ id: 'banker', mode: 'potd', h: 8, m: 0 }, { id: 'night', mode: 'recap', h: 23, m: 15 }];
+const fbText = (s) => s.replace(/pick of the day/gi, (w) => (w[0] == 'P' ? 'Banker of the day' : 'banker of the day'));
+const fbReady = () => process.env.FB_PAGE_ID && process.env.FB_PAGE_TOKEN;
+export async function tickFacebook(now = new Date(), deps = {}) {
+  if (!deps.post && !fbReady()) return [];
+  const post = deps.post || fbPost, builder = deps.build || ((mode, n) => build(mode, n, { matchesFor, dataJson, dayAt, site: SITE_URL(), tz: TZ }));
+  const c = clock(now), out = [];
+  for (const j of FB_JOBS) {
+    const key = 'fb' + j.id + c.date, due = c.mins >= j.h * 60 + j.m && c.mins < j.h * 60 + j.m + WINDOW;
+    if (!due || state.sent[key] || busy.has(key)) continue; busy.add(key);
+    try {
+      const text = await builder(j.mode, now);
+      if (!text) { state.lastRun['facebook ' + j.id] = { at: new Date().toISOString(), result: 'nothing to post yet' }; continue; }
+      const msg = fbText(text); await post(j.id, msg);
+      state.sent[key] = new Date().toISOString(); if (j.id == 'night' && /Banker of the day:/.test(msg)) state.sent['fbbankerresult' + c.date] = state.sent[key];
+      state.lastRun['facebook ' + j.id] = { at: state.sent[key], result: 'sent' }; persistState().catch(() => {}); out.push(j.id);
+    } catch (e) { state.lastRun['facebook ' + j.id] = { at: new Date().toISOString(), result: 'error: ' + e.message }; }
+    finally { busy.delete(key); }
+  }
+  return out;
+}
+// If the banker was still playing when the night post went out, its result goes to Facebook once it finishes.
+async function lateBanker(date, msg, deps) {
+  if (!state.sent['fbnight' + date] || state.sent['fbbankerresult' + date] || (!deps.post && !fbReady())) return;
+  try { await (deps.post || fbPost)('night', fbText(msg)); state.sent['fbbankerresult' + date] = new Date().toISOString(); }
+  catch (e) { state.lastRun['facebook night'] = { at: new Date().toISOString(), result: 'error: ' + e.message }; }
+}
+
 // Posts the pick of the day's result as soon as its game has finished (once per pick; ignored if the game ended over 8 hours ago).
 export async function checkPotd(now = new Date(), deps = {}) {
   const send = deps.send || sendTelegram; if (!deps.send && !(T() && C())) return false;
@@ -49,7 +78,7 @@ export async function checkPotd(now = new Date(), deps = {}) {
       const m = ((await getMatches(p.date)).matches || []).find((x) => x.id === p.id);
       if (!m || !settled(m)) continue;
       if (now.getTime() - Date.parse(m.d) > 8 * 36e5) { state.sent[key] = 'skipped (too old)'; continue; }
-      const msg = potdResult(p, m, { site: SITE_URL() }); await send(msg); await (deps.mirror || mirror)('result', msg);
+      const msg = potdResult(p, m, { site: SITE_URL() }); await send(msg); await (deps.mirror || mirror)('result', msg); await lateBanker(p.date, msg, deps);
       state.sent[key] = new Date().toISOString(); persistState().catch(() => {}); state.lastRun.potdresult = { at: new Date().toISOString(), result: 'sent' }; did = true;
     } catch (e) { state.lastRun.potdresult = { at: new Date().toISOString(), result: 'error: ' + e.message }; }
     finally { busy.delete(key); }
@@ -109,4 +138,4 @@ export async function persistState() {
   try { const snap = snapshotState(), txt = JSON.stringify(snap); if (txt == lastSaved) return; await db.save('state', snap); lastSaved = txt; }
   catch (e) { state.persistError = e.message; }
 }
-export const startScheduler = () => { const go = () => { tick().catch(() => {}); logSlips(new Date(), { matchesFor, dayAt }).catch(() => {}); checkPotd().catch(() => {}); checkSlips().catch(() => {}); dispatchUpdate().catch(() => {}); persistState().catch(() => {}); }; setInterval(go, 60000); setTimeout(go, 15000); };
+export const startScheduler = () => { const go = () => { tick().catch(() => {}); tickFacebook().catch(() => {}); logSlips(new Date(), { matchesFor, dayAt }).catch(() => {}); checkPotd().catch(() => {}); checkSlips().catch(() => {}); dispatchUpdate().catch(() => {}); persistState().catch(() => {}); }; setInterval(go, 60000); setTimeout(go, 15000); };
