@@ -1,7 +1,7 @@
 // Shared data access: the day's games (site snapshot + live scores) with caching.
 import { bsdList, mergeLive } from './live.mjs';
 export const TZ = process.env.TZ_NAME || 'Africa/Lagos';
-export const SITE = (process.env.SITE_DATA_BASE || 'https://sidolly20.github.io/zurepick-site/data').replace(/\/$/, '');
+export const SITE = (process.env.SITE_DATA_BASE || 'https://zurepick.com/data').replace(/\/$/, '');
 const LIVE_TTL = +process.env.LIVE_TTL_MS || 20000, FIN_TTL = +process.env.FINISHED_TTL_MS || 60000, SNAP_TTL = +process.env.SNAPSHOT_TTL_MS || 120000;
 export const dayAt = (t) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(t);
 const utc = (o) => new Date(Date.now() + o * 864e5).toISOString().slice(0, 10);

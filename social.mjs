@@ -1,6 +1,6 @@
 // Free social mirroring: posts the same message to a Facebook Page, and sends YOU a one-tap "Post to X" link on Telegram.
 // Everything is optional: with no FB_* / TELEGRAM_ADMIN_CHAT_ID set, it quietly does nothing. Never throws.
-const SITE = () => (process.env.SITE_URL || 'https://sidolly20.github.io/zurepick-site').replace(/\/$/, '');
+const SITE = () => (process.env.SITE_URL || 'https://zurepick.com').replace(/\/$/, '');
 const plain = (s) => String(s).replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const TAGS = {
   slips: ['#FootballTips', '#2Odds', '#3Odds', '#Accumulator', '#BettingTips'],

@@ -6,7 +6,7 @@ import * as db from './persist.mjs';
 import { mirror } from './social.mjs';
 import { settled } from './render.js';
 const T = () => process.env.TELEGRAM_BOT_TOKEN, C = () => process.env.TELEGRAM_CHAT_ID, API = () => process.env.TELEGRAM_API_BASE || 'https://api.telegram.org';
-const SITE_URL = () => (process.env.SITE_URL || 'https://sidolly20.github.io/zurepick-site').replace(/\/$/, '');
+const SITE_URL = () => (process.env.SITE_URL || 'https://zurepick.com').replace(/\/$/, '');
 export const JOBS = [{ id: 'slips', h: 7, m: 30 }, { id: 'daily', h: 23, m: 15 }]; // morning slips + evening update (Lagos). Delete a line to stop that post.
 const WINDOW = 45; // minutes after the set time during which a missed post is still sent
 export const state = { sent: {}, lastRun: {}, lastDispatch: null, dispatchError: null, potd: {} };
