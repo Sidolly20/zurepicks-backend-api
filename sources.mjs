@@ -51,5 +51,5 @@ app.get('/api/ai-chat/get-safe-odds', (req, res) => {
 // 4. Server Listener
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-    console.log(`ZurePicks backend running smoothly on port ${PORT}`);
+    console.log(`ZurePick backend running smoothly on port ${PORT}`);
 });

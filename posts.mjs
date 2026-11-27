@@ -43,28 +43,28 @@ export async function build(mode, now, { matchesFor, dataJson, dayAt, site, tz }
     rememberSlips(cs, t, dayAt);
     const legLine = (x) => `⏳ ${hm(x.m.d)} ${h(x.m.h)} v ${h(x.m.a)}: ${h(MK[x.k].n[x.i])} @${x.od.toFixed(2)}`;
     const slipBlock = (c) => `<b>${c.target} odds · total ${c.od.toFixed(2)}</b> (${c.chance}% combined chance)\n` + c.legs.map(legLine).join('\n');
-    return [`📢 <b>ZurePicks · daily update</b>\n${h(date)}`, resLines ? `<b>Results so far</b>\n${resLines}` : '', cs.length ? `<b>Slips now</b>\n\n${cs.map(slipBlock).join('\n\n')}` : '<b>Slips now</b>\nNo open slips right now.', `Previews and every result: ${site}/weekly-review.html${foot}`].filter(Boolean).join('\n\n');
+    return [`📢 <b>ZurePick · daily update</b>\n${h(date)}`, resLines ? `<b>Results so far</b>\n${resLines}` : '', cs.length ? `<b>Slips now</b>\n\n${cs.map(slipBlock).join('\n\n')}` : '<b>Slips now</b>\nNo open slips right now.', `Previews and every result: ${site}/weekly-review.html${foot}`].filter(Boolean).join('\n\n');
   }
   if (mode == 'slips') {
     const cs = combos(await load(today), t, true).filter((c) => c.legs.length && [2, 3].includes(c.target)); if (!cs.length) return null; rememberSlips(cs, t, dayAt);
     const block = (c) => `<b>${c.target} odds slip · total ${c.od.toFixed(2)}</b> (${c.chance}% combined chance)\n` + c.legs.map((x) => `• ${hm(x.m.d)} ${h(x.m.h)} v ${h(x.m.a)}: ${h(MK[x.k].n[x.i])} @${x.od.toFixed(2)}`).join('\n');
-    return `⚽ <b>ZurePicks · today’s slips</b>\n${h(date)}\n\n${cs.map(block).join('\n\n')}\n\nTimes are WAT.\nAll tips and match previews: ${site}/${foot}`;
+    return `⚽ <b>ZurePick · today’s slips</b>\n${h(date)}\n\n${cs.map(block).join('\n\n')}\n\nTimes are WAT.\nAll tips and match previews: ${site}/${foot}`;
   }
   if (mode == 'potd') {
     const st = await dataJson('potd.json').catch(() => null); if (!st || st.date !== today) return null;
     const m = (await load(today)).find((x) => x.id === st.id); if (!m || Date.parse(m.d) < t) return null;
     const pv = await dataJson('previews.json').catch(() => ({})), file = (pv && pv[st.id]) || '';
-    return `★ <b>ZurePicks · pick of the day</b>\n${h(date)}\n\n<b>${h(m.h)} vs ${h(m.a)}</b>\n${h(MK.o.n[st.i])} · ${st.c}% chance · odds ${Number(st.od).toFixed(2)}\nKick-off ${hm(m.d)} WAT\n\nFull preview: ${site}/${file}${foot}`;
+    return `★ <b>ZurePick · pick of the day</b>\n${h(date)}\n\n<b>${h(m.h)} vs ${h(m.a)}</b>\n${h(MK.o.n[st.i])} · ${st.c}% chance · odds ${Number(st.od).toFixed(2)}\nKick-off ${hm(m.d)} WAT\n\nFull preview: ${site}/${file}${foot}`;
   }
   if (mode == 'recap') {
     const ms = await load(today), R = rec(ms), S = sum(R); if (!S.n) return null;
     const byK = KEYS.map((k) => [k, sum(R.filter((x) => x.k == k))]).filter(([, x]) => x.n).map(([k, x]) => `• ${h(MK[k].l)}: ${x.w}/${x.n}`).join('\n');
     let pot = ''; try { const st = await dataJson('potd.json'), m = st && st.date === today && ms.find((x) => x.id === st.id); if (m && settled(m)) pot = `\n★ Pick of the day: ${h(m.h)} ${m.sc[0]}–${m.sc[1]} ${h(m.a)} (${h(MK.o.n[st.i])}) ${won(m, 'o', { i: st.i }) ? '✅ won' : '❌ lost'}\n`; } catch {}
-    return `📊 <b>ZurePicks · today’s results</b>\n${h(date)}\n\n${S.w} of ${S.n} published picks won (${S.r}%)\n\n${byK}\n${pot}\nEvery pick, win or lose: ${site}/weekly-review.html${foot}`;
+    return `📊 <b>ZurePick · today’s results</b>\n${h(date)}\n\n${S.w} of ${S.n} published picks won (${S.r}%)\n\n${byK}\n${pot}\nEvery pick, win or lose: ${site}/weekly-review.html${foot}`;
   }
   if (mode == 'weekly') {
     const R = (await Promise.all([1, 2, 3, 4, 5, 6, 7].map((o) => load(dayAt(t - o * 864e5))))).flatMap(rec), S = sum(R); if (!S.n) return null;
-    return `🗓 <b>ZurePicks · weekly review</b>\n\nLast 7 days: ${S.w} of ${S.n} published picks won (${S.r}%).\nThe misses, the best calls and each market’s record: ${site}/weekly-review.html${foot}`;
+    return `🗓 <b>ZurePick · weekly review</b>\n\nLast 7 days: ${S.w} of ${S.n} published picks won (${S.r}%).\nThe misses, the best calls and each market’s record: ${site}/weekly-review.html${foot}`;
   }
   return null;
 }
@@ -72,12 +72,12 @@ export async function build(mode, now, { matchesFor, dataJson, dayAt, site, tz }
 // One short message for the pick of the day once its game has finished. st = potd.json entry, m = the finished match.
 export function potdResult(st, m, { site }) {
   const ok = !!won(m, 'o', { i: st.i });
-  return `★ <b>ZurePicks · pick of the day</b>\n\n<b>${h(m.h)} ${m.sc[0]}–${m.sc[1]} ${h(m.a)}</b>\n${h(MK.o.n[st.i])} · ${st.c}% chance · odds ${Number(st.od).toFixed(2)}\n${ok ? '✅ Won' : '❌ Lost'}\n\nEvery pick, win or lose: ${site}/${foot}`;
+  return `★ <b>ZurePick · pick of the day</b>\n\n<b>${h(m.h)} ${m.sc[0]}–${m.sc[1]} ${h(m.a)}</b>\n${h(MK.o.n[st.i])} · ${st.c}% chance · odds ${Number(st.od).toFixed(2)}\n${ok ? '✅ Won' : '❌ Lost'}\n\nEvery pick, win or lose: ${site}/${foot}`;
 }
 
 // Result of one posted slip once every game on it has finished. byId = Map of match id -> finished match.
 export function slipResult(sl, byId, { site }) {
   const rows = sl.legs.map((x) => { const m = byId.get(x.id), w = !!won(m, x.k, { i: x.i }); return { w, t: `${w ? '✅' : '❌'} ${h(m.h)} ${m.sc[0]}–${m.sc[1]} ${h(m.a)}: ${h(MK[x.k].n[x.i])}` }; });
   const ok = rows.every((r) => r.w);
-  return `🎯 <b>ZurePicks · ${sl.target} odds slip result</b>\n${ok ? '✅ Won' : '❌ Lost'} · ${rows.filter((r) => r.w).length} of ${rows.length} legs · total ${Number(sl.od).toFixed(2)}\n\n${rows.map((r) => r.t).join('\n')}\n\nEvery result, win or lose: ${site}/weekly-review.html${foot}`;
+  return `🎯 <b>ZurePick · ${sl.target} odds slip result</b>\n${ok ? '✅ Won' : '❌ Lost'} · ${rows.filter((r) => r.w).length} of ${rows.length} legs · total ${Number(sl.od).toFixed(2)}\n\n${rows.map((r) => r.t).join('\n')}\n\nEvery result, win or lose: ${site}/weekly-review.html${foot}`;
 }

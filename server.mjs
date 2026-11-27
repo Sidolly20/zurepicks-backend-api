@@ -1,4 +1,4 @@
-// ZurePicks API: serves each day's games with LIVE scores laid over the site's saved data, and keeps time for the Telegram posts.
+// ZurePick API: serves each day's games with LIVE scores laid over the site's saved data, and keeps time for the Telegram posts.
 import express from 'express';
 import cors from 'cors';
 import { mapStatus, rank } from './live.mjs';
@@ -24,4 +24,4 @@ app.get('/api/live', async (req, res) => {
 
 app.use(['/api/ai-chat'], (req, res) => res.status(410).json({ error: 'Retired. Use the AI Picker on the website.' }));
 app.use((req, res) => res.status(404).json({ error: 'API route not found.' }));
-app.listen(PORT, () => { console.log('ZurePicks live API on port ' + PORT); liveNow(); restoreState().finally(startScheduler); });
+app.listen(PORT, () => { console.log('ZurePick live API on port ' + PORT); liveNow(); restoreState().finally(startScheduler); });

@@ -1,9 +1,9 @@
 {
-  "name": "zurepicks-api",
+  "name": "zurepick-api",
   "version": "3.1.0",
   "private": true,
   "type": "module",
-  "description": "ZurePicks live scores API: site snapshot + live Bzzoiro overlay",
+  "description": "ZurePick live scores API: site snapshot + live Bzzoiro overlay",
   "scripts": { "start": "node server.mjs", "check": "node --check server.mjs && node --check live.mjs && node --check core.mjs && node --check scheduler.mjs && node --check posts.mjs", "test": "node --test test.mjs" },
   "engines": { "node": ">=20" },
   "dependencies": { "express": "^4.19.2", "cors": "^2.8.5" }
