@@ -2,10 +2,12 @@
 import express from 'express';
 import cors from 'cors';
 import { mapStatus, rank } from './live.mjs';
-import { matchesFor, liveNow, store, dayAt } from './core.mjs';
-import { startScheduler, restoreState, state, JOBS } from './scheduler.mjs';
+import { matchesFor, liveNow, store, dayAt, dataJson } from './core.mjs';
+import { startScheduler, restoreState, state, JOBS, dispatchUpdate } from './scheduler.mjs';
+import { mountAdmin, initAdmin, configureAdmin } from './admin.mjs';
 
 const PORT = process.env.PORT || 3000, app = express(); app.use(cors());
+configureAdmin({ matchesFor, dataJson, dayAt, afterSave: () => dispatchUpdate(60000), jackpotAuto: async () => ((await dataJson('jackpot-auto.json')) || {}).ids || [] });
 const age = (k) => { const e = store.get(k); return { ageSec: e?.t ? Math.round((Date.now() - e.t) / 1000) : null, error: e?.err || null }; };
 
 app.get('/api/health', (req, res) => res.json({ status: 'healthy', uptimeSec: Math.round(process.uptime()), live: age('live'), finished: age('fin'),
@@ -23,5 +25,6 @@ app.get('/api/live', async (req, res) => {
 });
 
 app.use(['/api/ai-chat'], (req, res) => res.status(410).json({ error: 'Retired. Use the AI Picker on the website.' }));
+mountAdmin(app, express);
 app.use((req, res) => res.status(404).json({ error: 'API route not found.' }));
-app.listen(PORT, () => { console.log('ZurePick live API on port ' + PORT); liveNow(); restoreState().finally(startScheduler); });
+app.listen(PORT, () => { console.log('ZurePick live API on port ' + PORT); liveNow(); initAdmin().catch(() => {}); restoreState().finally(startScheduler); });

@@ -27,7 +27,7 @@ const rec = (ms) => ms.filter(settled).flatMap((m) => KEYS.map((k) => [k, pick(m
 const sum = (R) => ({ n: R.length, w: R.filter((x) => x.w).length, r: R.length ? Math.round((R.filter((x) => x.w).length / R.length) * 100) : 0 });
 
 // deps: { matchesFor(date), dataJson(name), dayAt(ms), site, tz }. Returns the message text, or null when there is nothing to post yet.
-export async function build(mode, now, { matchesFor, dataJson, dayAt, site, tz }) {
+export async function build(mode, now, { matchesFor, dataJson, dayAt, site, tz, combosFor = (ms, t) => combos(ms, t, true) }) {
   const t = now.getTime(), today = dayAt(t), date = new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long' }).format(t);
   const load = async (d) => (await matchesFor(d)).matches || [];
   if (mode == 'daily') {
@@ -39,14 +39,14 @@ export async function build(mode, now, { matchesFor, dataJson, dayAt, site, tz }
       return [tg, sum(L)];
     }).filter(([, x]) => x.n);
     const resLines = [S.n ? `Picks: ${S.w} of ${S.n} won (${S.r}%)` : '', ...bySize.map(([tg, x]) => `${tg} odds legs: ${x.w} of ${x.n} won (${x.r}%)`)].filter(Boolean).join('\n');
-    const cs = combos([...ms, ...await load(dayAt(t + 864e5))], t, true).filter((c) => c.legs.length && [2, 3, 5].includes(c.target));
+    const cs = combosFor([...ms, ...await load(dayAt(t + 864e5))], t).filter((c) => c.legs.length && [2, 3, 5].includes(c.target));
     rememberSlips(cs, t, dayAt);
     const legLine = (x) => `⏳ ${hm(x.m.d)} ${h(x.m.h)} v ${h(x.m.a)}: ${h(MK[x.k].n[x.i])} @${x.od.toFixed(2)}`;
     const slipBlock = (c) => `<b>${c.target} odds · total ${c.od.toFixed(2)}</b> (${c.chance}% combined chance)\n` + c.legs.map(legLine).join('\n');
     return [`📢 <b>ZurePick · daily update</b>\n${h(date)}`, resLines ? `<b>Results so far</b>\n${resLines}` : '', cs.length ? `<b>Slips now</b>\n\n${cs.map(slipBlock).join('\n\n')}` : '<b>Slips now</b>\nNo open slips right now.', `Previews and every result: ${site}/weekly-review.html${foot}`].filter(Boolean).join('\n\n');
   }
   if (mode == 'slips') {
-    const cs = combos(await load(today), t, true).filter((c) => c.legs.length && [2, 3].includes(c.target)); if (!cs.length) return null; rememberSlips(cs, t, dayAt);
+    const cs = combosFor(await load(today), t).filter((c) => c.legs.length && [2, 3].includes(c.target)); if (!cs.length) return null; rememberSlips(cs, t, dayAt);
     const block = (c) => `<b>${c.target} odds slip · total ${c.od.toFixed(2)}</b> (${c.chance}% combined chance)\n` + c.legs.map((x) => `• ${hm(x.m.d)} ${h(x.m.h)} v ${h(x.m.a)}: ${h(MK[x.k].n[x.i])} @${x.od.toFixed(2)}`).join('\n');
     return `⚽ <b>ZurePick · today’s slips</b>\n${h(date)}\n\n${cs.map(block).join('\n\n')}\n\nTimes are WAT.\nAll tips and match previews: ${site}/${foot}`;
   }

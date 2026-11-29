@@ -5,6 +5,7 @@ import { build, potdResult, logSlips, postedSlips, slipResult, slipLog } from '.
 import * as db from './persist.mjs';
 import { mirror, fbPost } from './social.mjs';
 import { settled } from './render.js';
+import { combosFor } from './admin.mjs';
 const T = () => process.env.TELEGRAM_BOT_TOKEN, C = () => process.env.TELEGRAM_CHAT_ID, API = () => process.env.TELEGRAM_API_BASE || 'https://api.telegram.org';
 const SITE_URL = () => (process.env.SITE_URL || 'https://zurepick.com').replace(/\/$/, '');
 export const JOBS = [{ id: 'slips', h: 7, m: 30 }, { id: 'potd', h: 8, m: 0 }, { id: 'daily', h: 23, m: 15 }]; // morning slips, morning banker, evening update (Lagos). Delete a line to stop that post.
@@ -24,7 +25,7 @@ async function sendTelegram(text) {
 }
 
 export async function tick(now = new Date(), deps = {}) {
-  const send = deps.send || sendTelegram, builder = deps.build || ((mode, n) => build(mode, n, { matchesFor, dataJson, dayAt, site: SITE_URL(), tz: TZ }));
+  const send = deps.send || sendTelegram, builder = deps.build || ((mode, n) => build(mode, n, { matchesFor, dataJson, dayAt, site: SITE_URL(), tz: TZ, combosFor }));
   if (!deps.send && !(T() && C())) return [];
   const out = [];
   for (const j of dueJobs(now)) {
@@ -42,7 +43,7 @@ const fbText = (s) => s.replace(/pick of the day/gi, (w) => (w[0] == 'P' ? 'Bank
 const fbReady = () => process.env.FB_PAGE_ID && process.env.FB_PAGE_TOKEN;
 export async function tickFacebook(now = new Date(), deps = {}) {
   if (!deps.post && !fbReady()) return [];
-  const post = deps.post || fbPost, builder = deps.build || ((mode, n) => build(mode, n, { matchesFor, dataJson, dayAt, site: SITE_URL(), tz: TZ }));
+  const post = deps.post || fbPost, builder = deps.build || ((mode, n) => build(mode, n, { matchesFor, dataJson, dayAt, site: SITE_URL(), tz: TZ, combosFor }));
   const c = clock(now), out = [];
   for (const j of FB_JOBS) {
     const key = 'fb' + j.id + c.date, due = c.mins >= j.h * 60 + j.m && c.mins < j.h * 60 + j.m + WINDOW;

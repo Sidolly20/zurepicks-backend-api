@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>ZurePick admin</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0f0d;--card:#131a16;--line:#22302a;--txt:#eef4f0;--mut:#8ea397;--acc:#2ecc71;--warn:#f1c40f;--bad:#e74c3c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:12px}
+header h1{font-size:17px;margin:0;flex:1}.status{font-size:13px;color:var(--mut)}.status.ok{color:var(--acc)}.status.err{color:var(--bad)}
+main{max-width:920px;margin:0 auto;padding:16px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h2{font-size:16px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.badge{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mut)}.badge.hp{border-color:var(--warn);color:var(--warn)}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
+.row .t{flex:1;min-width:0}.row small{color:var(--mut)}
+button{font:inherit;background:#1d2a24;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
+button.pri{background:var(--acc);color:#04130a;border-color:var(--acc);font-weight:600}button.dng{border-color:var(--bad);color:#ffb3ab}
+button:disabled{opacity:.4;cursor:default}button.chip{padding:5px 9px;font-size:13px;border-radius:99px}button.chip.on{background:var(--acc);color:#04130a;border-color:var(--acc)}
+input[type=text],input[type=password],input[type=url]{width:100%;background:#0e1411;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
+.games{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px}
+.game{padding:8px 4px;border-top:1px solid var(--line)}.game:first-child{border-top:0}.game b{display:block;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.muted{color:var(--mut);font-size:13px}.hidden{display:none!important}
+#login{max-width:360px;margin:12vh auto}.err{color:var(--bad);font-size:14px;min-height:20px}
+</style></head><body>
+<header><h1>ZurePick · Admin</h1><span id="status" class="status"></span><button id="logout" class="hidden">Log out</button></header>
+
+<section id="login" class="card hidden">
+  <h2>Log in</h2>
+  <form id="loginForm" autocomplete="on">
+    <p><input id="user" type="text" name="username" placeholder="Username" autocomplete="username" value="admin"></p>
+    <p><input id="pass" type="password" name="password" placeholder="Password" autocomplete="current-password"></p>
+    <p><button class="pri" type="submit" style="width:100%">Log in</button></p>
+    <div id="loginErr" class="err"></div>
+  </form>
+</section>
+
+<main id="app" class="hidden">
+  <div id="notice" class="card hidden"></div>
+
+  <section class="card" id="sl2"></section>
+  <section class="card" id="sl3"></section>
+  <section class="card" id="sl5"></section>
+
+  <section class="card" id="jp"></section>
+
+  <section class="card">
+    <h2>Banner</h2>
+    <label class="row"><input id="bOn" type="checkbox"> <span class="t">Show the banner on the site</span></label>
+    <p><input id="bText" type="text" maxlength="200" placeholder="Banner text"></p>
+    <p><input id="bLink" type="url" maxlength="300" placeholder="Link (optional), e.g. https://zurepick.com/how-we-pick.html"></p>
+    <p class="muted">Saves automatically a moment after you stop typing.</p>
+  </section>
+
+  <section class="card">
+    <h2>Games to pick from</h2>
+    <p class="muted">Tap the outcomes you want, then use the buttons under each slip or the jackpot. Everything you tap is added in one go.</p>
+    <div id="games" class="games"></div>
+  </section>
+</main>
+
+<script>
+const MAXJ = 15;
+let S = null, pending = new Set(), jpPick = new Set(), slipPick = { 2: new Set(), 3: new Set(), 5: new Set() }, saveTimer = null;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const keyOf = (id, k, i) => id + '|' + k + '|' + i;
+
+async function api(method, path, body) {
+  const r = await fetch(path, { method, headers: { 'content-type': 'application/json', 'x-admin': '1' }, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin' });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { showLogin(); throw new Error('Please log in again.'); }
+  if (!r.ok) throw new Error(j.error || ('Error ' + r.status));
+  return j;
+}
+function note(msg, bad) { const n = $('notice'); if (!msg) { n.classList.add('hidden'); return; } n.textContent = msg; n.style.color = bad ? 'var(--bad)' : 'var(--txt)'; n.classList.remove('hidden'); }
+function setStatus() {
+  const s = S?.saving || {}, el = $('status');
+  const map = { saved: ['Saved' + (s.lastSaved ? ' · ' + new Date(s.lastSaved).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : ''), 'ok'], saving: ['Saving…', ''], unsaved: ['Saving soon…', ''], error: ['Not saved: ' + (s.error || ''), 'err'], off: ['Storage not set up', 'err'], loaded: ['Ready', ''] };
+  const [txt, cls] = map[s.status] || ['', ''];
+  el.textContent = txt; el.className = 'status ' + cls;
+}
+function render(keepPicks) {
+  if (!S) return;
+  for (const t of [2, 3, 5]) renderSlip(t);
+  renderJackpot(); renderBanner(); renderGames();
+  setStatus();
+}
+function renderSlip(t) {
+  const s = S.slips[t], el = $('sl' + t);
+  el.innerHTML = `<h2>${t} odds slip <span class="badge ${s.handpick ? 'hp' : ''}">${s.handpick ? 'HANDPICKED' : 'AUTO'}</span> <span class="muted">total ${s.od.toFixed(2)}</span></h2>
+    <div>${s.legs.length ? s.legs.map((L) => `<label class="row"><input type="checkbox" data-slip="${t}" value="${esc(L.id)}|${esc(L.k)}|${L.i}"><span class="t">${esc(L.label)}</span></label>`).join('') : '<p class="muted">No games in this slip.</p>'}</div>
+    <div class="bar">
+      <button class="dng" data-act="rm" data-t="${t}" ${s.legs.length ? '' : 'disabled'}>Remove selected</button>
+      <button class="pri" data-act="add" data-t="${t}">Add selected from games below</button>
+      <button data-act="reset" data-t="${t}" ${s.handpick ? '' : 'disabled'}>Reset to auto</button>
+    </div>`;
+}
+function renderJackpot() {
+  const j = S.jackpot, el = $('jp');
+  el.innerHTML = `<h2>Jackpot <span class="badge ${j.handpick ? 'hp' : ''}">${j.handpick ? 'HANDPICKED' : 'AUTO'}</span> <span class="muted">${j.ids.length} of ${j.max} games</span></h2>
+    <div>${j.ids.length ? j.ids.map((x) => `<label class="row"><input type="checkbox" data-jp="${esc(x.id)}"><span class="t">${esc(x.label)}</span></label>`).join('') : '<p class="muted">No games in the jackpot.</p>'}</div>
+    <div class="bar">
+      <button class="dng" data-act="jrm" ${j.ids.length ? '' : 'disabled'}>Remove selected</button>
+      <button class="pri" data-act="jadd">Add selected from games below</button>
+      <button data-act="jreset" ${j.handpick ? '' : 'disabled'}>Reset to auto</button>
+    </div>`;
+}
+function renderBanner() {
+  const b = S.banner || {};
+  if (document.activeElement !== $('bOn')) $('bOn').checked = !!b.on;
+  if (document.activeElement !== $('bText')) $('bText').value = b.text || '';
+  if (document.activeElement !== $('bLink')) $('bLink').value = b.link || '';
+}
+function renderGames() {
+  const el = $('games'), keep = new Set([...document.querySelectorAll('#games .chip.on')].map((b) => b.dataset.key));
+  el.innerHTML = S.games.length ? S.games.map((g) => `<div class="game"><b>${esc(g.label)} <span class="muted">${esc(g.time)}</span></b>
+    <div class="chips">${g.options.map((o) => `<button class="chip ${keep.has(keyOf(g.id, o.k, o.i)) || pending.has(keyOf(g.id, o.k, o.i)) ? 'on' : ''}" data-key="${esc(keyOf(g.id, o.k, o.i))}" data-game="${esc(g.id)}" data-chip="1">${esc(o.label)} · ${o.od.toFixed(2)}</button>`).join('')}</div>
+    <label class="muted"><input type="checkbox" data-jgame="${esc(g.id)}" ${jpPick.has(g.id) ? 'checked' : ''}> add this game to the jackpot</label></div>`).join('') : '<p class="muted">No open games with prices right now.</p>';
+}
+function showLogin() { $('app').classList.add('hidden'); $('logout').classList.add('hidden'); $('login').classList.remove('hidden'); $('status').textContent = ''; }
+function showApp() { $('login').classList.add('hidden'); $('app').classList.remove('hidden'); $('logout').classList.remove('hidden'); }
+
+async function load() { try { S = await fetch('/admin/api/state', { credentials: 'same-origin' }).then((r) => { if (r.status === 401) throw new Error('login'); return r.json(); }); showApp(); render(); note(''); } catch (e) { if (e.message === 'login') showLogin(); else note(e.message, true); } }
+async function apply(p, okMsg) {
+  try { S = await p; render(); if (okMsg) note(okMsg); else note(''); return true; }
+  catch (e) { note(e.message, true); return false; }
+}
+async function refreshSoon() { clearInterval(saveTimer); saveTimer = setInterval(async () => { if (!S || S.saving.status === 'saving' || S.saving.status === 'unsaved') { try { S = await fetch('/admin/api/state', { credentials: 'same-origin' }).then((r) => r.json()); render(); } catch {} } }, 15000); }
+
+document.addEventListener('click', (ev) => {
+  const chip = ev.target.closest('[data-chip]');
+  if (chip) { chip.classList.toggle('on'); const k = chip.dataset.key; pending.has(k) ? pending.delete(k) : pending.add(k); return; }
+  const b = ev.target.closest('button[data-act]'); if (!b) return;
+  const a = b.dataset.act, t = +b.dataset.t;
+  if (a === 'add') {
+    const legs = [...pending].map((k) => { const [id, kk, i] = k.split('|'); return { id, k: kk, i: +i }; });
+    if (!legs.length) return note('Tap the outcomes you want first, then press add.', true);
+    apply(api('POST', `/admin/api/slip/${t}/add`, { legs }), legs.length + ' added to the ' + t + ' odds slip.').then((ok) => { if (ok) { pending.clear(); render(); } });
+  }
+  if (a === 'rm') {
+    const legs = [...document.querySelectorAll(`input[data-slip="${t}"]:checked`)].map((c) => { const [id, k, i] = c.value.split('|'); return { id, k, i: +i }; });
+    if (!legs.length) return note('Tick the games to remove first.', true);
+    apply(api('POST', `/admin/api/slip/${t}/remove`, { legs }), legs.length + ' removed from the ' + t + ' odds slip.');
+  }
+  if (a === 'reset') { if (confirm('Go back to the automatic ' + t + ' odds slip?')) apply(api('POST', `/admin/api/slip/${t}/reset`), 'Back to automatic.'); }
+  if (a === 'jadd') {
+    const ids = [...jpPick]; if (!ids.length) return note('Tick the games you want in the jackpot first.', true);
+    if (S.jackpot.ids.length + ids.length > S.jackpot.max) return note('The jackpot holds at most ' + S.jackpot.max + ' games.', true);
+    apply(api('POST', '/admin/api/jackpot/add', { ids }), ids.length + ' added to the jackpot.').then((ok) => { if (ok) { jpPick.clear(); render(); } });
+  }
+  if (a === 'jrm') {
+    const ids = [...document.querySelectorAll('input[data-jp]:checked')].map((c) => c.dataset.jp);
+    if (!ids.length) return note('Tick the games to remove first.', true);
+    apply(api('POST', '/admin/api/jackpot/remove', { ids }), ids.length + ' removed from the jackpot.');
+  }
+  if (a === 'jreset') { if (confirm('Go back to the automatic jackpot?')) apply(api('POST', '/admin/api/jackpot/reset'), 'Back to automatic.'); }
+});
+document.addEventListener('change', (ev) => { const g = ev.target.dataset && ev.target.dataset.jgame; if (g) { ev.target.checked ? jpPick.add(g) : jpPick.delete(g); } });
+let bannerTimer = null;
+function saveBanner() { clearTimeout(bannerTimer); bannerTimer = setTimeout(() => apply(api('POST', '/admin/api/banner', { on: $('bOn').checked, text: $('bText').value, link: $('bLink').value }), ''), 900); }
+['bOn', 'bText', 'bLink'].forEach((id) => $(id).addEventListener('input', saveBanner));
+$('bOn').addEventListener('change', saveBanner);
+
+$('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); $('loginErr').textContent = '';
+  try { const r = await fetch('/admin/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ user: $('user').value, password: $('pass').value }) }); const j = await r.json(); if (!r.ok) throw new Error(j.error); $('pass').value = ''; await load(); refreshSoon(); }
+  catch (err) { $('loginErr').textContent = err.message; }
+});
+$('logout').addEventListener('click', async () => { await fetch('/admin/api/logout', { method: 'POST', headers: { 'x-admin': '1' } }); S = null; showLogin(); });
+load(); refreshSoon();
+</script></body></html>
