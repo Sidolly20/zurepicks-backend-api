@@ -4,10 +4,19 @@ import cors from 'cors';
 import { mapStatus, rank } from './live.mjs';
 import { matchesFor, liveNow, store, dayAt, dataJson } from './core.mjs';
 import { startScheduler, restoreState, state, JOBS, dispatchUpdate } from './scheduler.mjs';
-import { mountAdmin, initAdmin, configureAdmin } from './admin.mjs';
+import { mountAdmin, initAdmin, configureAdmin, combosFor } from './admin.mjs';
+import { build } from './posts.mjs';
+import { enabled as memoryOn } from './persist.mjs';
+import { TZ } from './core.mjs';
+import { sendTelegram } from './scheduler.mjs';
 
 const PORT = process.env.PORT || 3000, app = express(); app.use(cors());
-configureAdmin({ matchesFor, dataJson, dayAt, afterSave: () => dispatchUpdate(60000), jackpotAuto: async () => ((await dataJson('jackpot-auto.json')) || {}).ids || [] });
+configureAdmin({ matchesFor, dataJson, dayAt, afterSave: () => dispatchUpdate(60000), jackpotAuto: async () => ((await dataJson('jackpot-auto.json')) || {}).ids || [],
+  telegram: {
+    status: () => { const lr = state.lastRun || {}, bad = Object.values(lr).find((x) => /^error/.test(x.result || '')); return { ready: !!(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID), channel: process.env.TELEGRAM_CHANNEL || '', botSet: !!process.env.TELEGRAM_BOT_TOKEN, chatSet: !!process.env.TELEGRAM_CHAT_ID, memory: memoryOn() ? 'Supabase' : 'Not set', lastMorning: lr.slips?.at || null, lastResults: lr.daily?.at || null, problem: state.persistError || bad?.result || null }; },
+    build: (mode) => build(mode, new Date(), { matchesFor, dataJson, dayAt, site: process.env.SITE_URL || 'https://zurepick.com', tz: TZ, combosFor }),
+    send: (text) => sendTelegram(text),
+  } });
 const age = (k) => { const e = store.get(k); return { ageSec: e?.t ? Math.round((Date.now() - e.t) / 1000) : null, error: e?.err || null }; };
 
 app.get('/api/health', (req, res) => res.json({ status: 'healthy', uptimeSec: Math.round(process.uptime()), live: age('live'), finished: age('fin'),

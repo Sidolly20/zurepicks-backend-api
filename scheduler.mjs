@@ -19,7 +19,7 @@ export function clock(now = new Date()) {
 }
 export const dueJobs = (now = new Date()) => { const c = clock(now); return JOBS.filter((j) => (!j.dow || j.dow == c.dow) && c.mins >= j.h * 60 + j.m && c.mins < j.h * 60 + j.m + WINDOW && !state.sent[j.id + c.date]); };
 
-async function sendTelegram(text) {
+export async function sendTelegram(text) {
   const r = await fetch(`${API()}/bot${T()}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: C(), text, parse_mode: 'HTML', disable_web_page_preview: true }), signal: AbortSignal.timeout(20000) });
   const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error('Telegram ' + r.status + ' ' + (j.description || ''));
 }

@@ -1,172 +1,361 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><title>ZurePick admin</title>
+<meta name="robots" content="noindex,nofollow"><title>ZurePick · Admin</title>
 <style>
-:root{color-scheme:dark;--bg:#0b0f0d;--card:#131a16;--line:#22302a;--txt:#eef4f0;--mut:#8ea397;--acc:#2ecc71;--warn:#f1c40f;--bad:#e74c3c}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
-header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:12px}
-header h1{font-size:17px;margin:0;flex:1}.status{font-size:13px;color:var(--mut)}.status.ok{color:var(--acc)}.status.err{color:var(--bad)}
-main{max-width:920px;margin:0 auto;padding:16px;display:grid;gap:16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
-.card h2{font-size:16px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
-.badge{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mut)}.badge.hp{border-color:var(--warn);color:var(--warn)}
-.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
-.row .t{flex:1;min-width:0}.row small{color:var(--mut)}
-button{font:inherit;background:#1d2a24;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
-button.pri{background:var(--acc);color:#04130a;border-color:var(--acc);font-weight:600}button.dng{border-color:var(--bad);color:#ffb3ab}
-button:disabled{opacity:.4;cursor:default}button.chip{padding:5px 9px;font-size:13px;border-radius:99px}button.chip.on{background:var(--acc);color:#04130a;border-color:var(--acc)}
-input[type=text],input[type=password],input[type=url]{width:100%;background:#0e1411;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit}
-input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
-.games{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px}
-.game{padding:8px 4px;border-top:1px solid var(--line)}.game:first-child{border-top:0}.game b{display:block;margin-bottom:6px}
-.chips{display:flex;flex-wrap:wrap;gap:6px}.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
-.muted{color:var(--mut);font-size:13px}.hidden{display:none!important}
-#login{max-width:360px;margin:12vh auto}.err{color:var(--bad);font-size:14px;min-height:20px}
+:root{--ink:#eef4f0;--mut:#8ea397;--bg:#070b09;--side:#0c1310;--card:#111a15;--line:#1f2d26;--acc:#2ecc71;--acc2:#1e8f4e;--warn:#f1c40f;--bad:#ef5b4c;--info:#3aa0ff;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:232px 1fr;min-height:100%}
+aside{background:var(--side);border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 18px}.logo{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#2ecc71,#0f6b3a);display:grid;place-items:center;font-weight:800;color:#04130a}
+.brand b{display:block;font-size:15px}.brand small{color:var(--mut);font-size:11px;letter-spacing:.08em}
+.grp{font-size:10.5px;letter-spacing:.12em;color:var(--mut);padding:16px 10px 6px;text-transform:uppercase}
+.nav a{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border-radius:10px;color:var(--ink);text-decoration:none;cursor:pointer}
+.nav a:hover{background:#15201b}.nav a.on{background:#17271f;box-shadow:inset 3px 0 0 var(--acc)}
+.pill{font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:99px;padding:1px 8px}.pill.hp{color:var(--warn);border-color:#5b4d10}
+main{padding:24px 28px 90px;min-width:0}
+.top{display:flex;align-items:flex-start;gap:16px;margin-bottom:18px}.top h1{font-size:22px;margin:0 0 4px}.top p{margin:0;color:var(--mut)}
+.save{margin-left:auto;font-size:12.5px;color:var(--mut);white-space:nowrap;padding-top:6px}.save.ok{color:var(--acc)}.save.err{color:var(--bad)}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.app{grid-template-columns:1fr}aside{position:static;height:auto;display:flex;overflow:auto;gap:6px;padding:10px}.brand,.grp{display:none}.nav{display:flex;gap:6px}.nav a{white-space:nowrap}.g2,.g3,.g4{grid-template-columns:1fr}main{padding:16px 14px 110px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h3{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px}
+.kpi small{color:var(--mut);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase}.kpi b{display:block;font-size:22px;margin-top:4px}
+.stat{color:var(--mut);font-size:12.5px}.big{font-size:20px;font-weight:700}
+.badge{font-size:11px;border-radius:99px;padding:2px 9px;border:1px solid var(--line);color:var(--mut)}.badge.hp{color:var(--warn);border-color:#5b4d10;background:#1c1806}.badge.auto{color:#9fd8b5;border-color:#1e4a33;background:#0e1f16}.badge.ok{color:var(--acc);border-color:#1e5a3a}.badge.bad{color:var(--bad);border-color:#5a1f1a}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.tab{background:#0e1612;border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer;text-align:left;min-width:150px}
+.tab.on{border-color:var(--acc);background:#0f2219}.tab b{display:block}.tab small{color:var(--mut)}
+.btn{background:#15221c;border:1px solid var(--line);border-radius:10px;padding:8px 13px;cursor:pointer}.btn:hover{border-color:#2f4a3c}
+.btn.pri{background:linear-gradient(180deg,#2ecc71,#1e8f4e);border-color:#2ecc71;color:#04130a;font-weight:700}.btn.dng{border-color:#5a1f1a;color:#ffb3ab}.btn:disabled{opacity:.4;cursor:default}
+.btn.sm{padding:5px 10px;font-size:12.5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{background:#0e1612;border:1px solid var(--line);border-radius:99px;padding:7px 12px;cursor:pointer;display:flex;gap:8px;align-items:center}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#04130a;font-weight:700}.chip i{font-style:normal;font-size:11.5px;opacity:.75}.chip.zero{opacity:.45}
+table{width:100%;border-collapse:collapse}th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid #17241d;vertical-align:middle}tr:hover td{background:#0d1611}
+.mono{font-variant-numeric:tabular-nums}.sub{color:var(--mut);font-size:12px}
+.sticky{position:fixed;left:232px;right:0;bottom:0;background:rgba(7,11,9,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:12px 28px;display:flex;gap:12px;align-items:center;justify-content:space-between;z-index:9}
+.sticky.hide{display:none}
+input[type=text],input[type=url],input[type=date],select,textarea{background:#0b120e;border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--acc)}
+.field{margin-bottom:12px}.field label{display:block;font-weight:600;margin-bottom:5px}.field small{color:var(--mut);display:block;margin-top:4px}
+.preview{border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:center;justify-content:center;text-align:center}
+.pv-info{background:#16324a;color:#dbeaff}.pv-warn{background:#4a3a10;color:#fff3c4}.pv-promo{background:#1d6b3f;color:#fff}
+.msg{white-space:pre-wrap;background:#0b120e;border:1px solid var(--line);border-radius:12px;padding:12px;max-height:280px;overflow:auto;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace}
+.toast{position:fixed;right:18px;top:18px;background:#15221c;border:1px solid var(--line);border-radius:12px;padding:11px 14px;box-shadow:0 10px 30px #0008;z-index:20;max-width:360px}
+.toast.bad{border-color:#5a1f1a}.toast.ok{border-color:#1e5a3a}
+.login{max-width:380px;margin:12vh auto;padding:0 16px}.err{color:var(--bad);min-height:20px;font-size:13px}
+.hidden{display:none!important}.empty{color:var(--mut);padding:28px;text-align:center;border:1px dashed var(--line);border-radius:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.spacer{flex:1}
 </style></head><body>
-<header><h1>ZurePick · Admin</h1><span id="status" class="status"></span><button id="logout" class="hidden">Log out</button></header>
 
-<section id="login" class="card hidden">
-  <h2>Log in</h2>
-  <form id="loginForm" autocomplete="on">
-    <p><input id="user" type="text" name="username" placeholder="Username" autocomplete="username" value="admin"></p>
-    <p><input id="pass" type="password" name="password" placeholder="Password" autocomplete="current-password"></p>
-    <p><button class="pri" type="submit" style="width:100%">Log in</button></p>
-    <div id="loginErr" class="err"></div>
-  </form>
+<section id="login" class="login hidden">
+  <div class="card">
+    <div class="brand" style="padding:0 0 14px"><div class="logo">Z</div><div><b>ZurePick Admin</b><small>SIGN IN</small></div></div>
+    <form id="loginForm">
+      <div class="field"><label for="user">Username</label><input id="user" type="text" autocomplete="username" value="admin"></div>
+      <div class="field"><label for="pass">Password</label><input id="pass" type="password" autocomplete="current-password"></div>
+      <button class="btn pri" type="submit" style="width:100%">Sign in</button>
+      <div id="loginErr" class="err"></div>
+    </form>
+  </div>
 </section>
 
-<main id="app" class="hidden">
-  <div id="notice" class="card hidden"></div>
-
-  <section class="card" id="sl2"></section>
-  <section class="card" id="sl3"></section>
-  <section class="card" id="sl5"></section>
-
-  <section class="card" id="jp"></section>
-
-  <section class="card">
-    <h2>Banner</h2>
-    <label class="row"><input id="bOn" type="checkbox"> <span class="t">Show the banner on the site</span></label>
-    <p><input id="bText" type="text" maxlength="200" placeholder="Banner text"></p>
-    <p><input id="bLink" type="url" maxlength="300" placeholder="Link (optional), e.g. https://zurepick.com/how-we-pick.html"></p>
-    <p class="muted">Saves automatically a moment after you stop typing.</p>
-  </section>
-
-  <section class="card">
-    <h2>Games to pick from</h2>
-    <p class="muted">Tap the outcomes you want, then use the buttons under each slip or the jackpot. Everything you tap is added in one go.</p>
-    <div id="games" class="games"></div>
-  </section>
-</main>
+<div id="app" class="app hidden">
+  <aside>
+    <div class="brand"><div class="logo">Z</div><div><b>ZurePick</b><small>ADMIN</small></div></div>
+    <nav class="nav" id="nav">
+      <div class="grp">Overview</div>
+      <a data-r="dashboard">Dashboard</a>
+      <div class="grp">Slips</div>
+      <a data-r="slip/2">2 odds slip <span class="pill" data-st="2"></span></a>
+      <a data-r="slip/3">3 odds slip <span class="pill" data-st="3"></span></a>
+      <a data-r="slip/5">5 odds slip <span class="pill" data-st="5"></span></a>
+      <a data-r="jackpot">Jackpot <span class="pill" data-st="jp"></span></a>
+      <div class="grp">Site</div>
+      <a data-r="banner">Notice bar <span class="pill" data-st="bn"></span></a>
+      <div class="grp">Channels</div>
+      <a data-r="telegram">Telegram and X <span class="pill" data-st="tg"></span></a>
+      <div class="grp">Links</div>
+      <a href="/" target="_blank" rel="noopener">View website ↗</a>
+      <a id="logout">Log out</a>
+    </nav>
+  </aside>
+  <main id="main"></main>
+</div>
+<div id="toast" class="toast hidden"></div>
 
 <script>
-const MAXJ = 15;
-let S = null, pending = new Set(), jpPick = new Set(), slipPick = { 2: new Set(), 3: new Set(), 5: new Set() }, saveTimer = null;
-const $ = (id) => document.getElementById(id);
+const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const keyOf = (id, k, i) => id + '|' + k + '|' + i;
+const CHIPS = [
+  { l: 'Home win', k: 'o', i: 0 }, { l: 'Draw', k: 'o', i: 1 }, { l: 'Away win', k: 'o', i: 2 },
+  { l: 'Home or draw', k: 'dc', i: 0 }, { l: 'Home or away', k: 'dc', i: 1 }, { l: 'Draw or away', k: 'dc', i: 2 },
+  { l: 'Over 1.5 goals', k: 'o15', i: 0 }, { l: 'Under 1.5 goals', k: 'o15', i: 1 },
+  { l: 'Over 2.5 goals', k: 'ou', i: 0 }, { l: 'Under 2.5 goals', k: 'ou', i: 1 },
+  { l: 'Both teams to score', k: 'bt', i: 0 }, { l: 'Both teams not to score', k: 'bt', i: 1 },
+];
+const SLIPS = { 2: '2 odds', 3: '3 odds', 5: '5 odds' };
+let S = null, DAYS = [], D = null, sel = {}, tab = 'Today', chipOn = null, jpSel = new Set(), saveT = null, bannerT = null, tgCache = null;
+let curDay = null; // the chosen day key for slip pages
 
 async function api(method, path, body) {
-  const r = await fetch(path, { method, headers: { 'content-type': 'application/json', 'x-admin': '1' }, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin' });
+  const r = await fetch(path, { method, credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-admin': '1' }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401) { showLogin(); throw new Error('Please log in again.'); }
+  if (r.status === 401) { showLogin(); throw new Error('Please sign in again.'); }
   if (!r.ok) throw new Error(j.error || ('Error ' + r.status));
   return j;
 }
-function note(msg, bad) { const n = $('notice'); if (!msg) { n.classList.add('hidden'); return; } n.textContent = msg; n.style.color = bad ? 'var(--bad)' : 'var(--txt)'; n.classList.remove('hidden'); }
-function setStatus() {
-  const s = S?.saving || {}, el = $('status');
-  const map = { saved: ['Saved' + (s.lastSaved ? ' · ' + new Date(s.lastSaved).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : ''), 'ok'], saving: ['Saving…', ''], unsaved: ['Saving soon…', ''], error: ['Not saved: ' + (s.error || ''), 'err'], off: ['Storage not set up', 'err'], loaded: ['Ready', ''] };
-  const [txt, cls] = map[s.status] || ['', ''];
-  el.textContent = txt; el.className = 'status ' + cls;
+function toast(msg, kind) { const t = $('#toast'); t.textContent = msg; t.className = 'toast ' + (kind || ''); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), 3200); t.classList.remove('hidden'); }
+function savedLine() {
+  const s = S?.saving || {}, map = { saved: ['Saved' + (s.lastSaved ? ' · ' + new Date(s.lastSaved).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : ''), 'ok'], saving: ['Saving…', ''], unsaved: ['Saving in a moment…', ''], error: ['Not saved: ' + (s.error || ''), 'err'], off: ['Storage not set up', 'err'], loaded: ['All changes saved', 'ok'] };
+  const [t, c] = map[s.status] || ['', ''];
+  return `<span class="save ${c}">${esc(t)}</span>`;
 }
-function render(keepPicks) {
+function badge(hp) { return hp ? '<span class="badge hp">Handpicked</span>' : '<span class="badge auto">Automatic</span>'; }
+async function loadState() { S = await api('GET', '/admin/api/state'); DAYS = S.days; if (!curDay) curDay = DAYS[0].key; updateNav(); }
+function updateNav() {
+  for (const n of [2, 3, 5]) { const el = document.querySelector(`[data-st="${n}"]`); if (el) { const d = DAYS.find((x) => x.key === curDay) || DAYS[0]; el.textContent = d.slips[n].handpick ? 'hand' : 'auto'; el.className = 'pill' + (d.slips[n].handpick ? ' hp' : ''); } }
+  const j = document.querySelector('[data-st="jp"]'); if (j) { j.textContent = S.jackpot.handpick ? 'hand' : 'auto'; j.className = 'pill' + (S.jackpot.handpick ? ' hp' : ''); }
+  const b = document.querySelector('[data-st="bn"]'); if (b) { b.textContent = S.banner.on ? 'on' : 'off'; }
+  const t = document.querySelector('[data-st="tg"]'); if (t && tgCache) t.textContent = tgCache.ready ? 'ready' : 'set up';
+  const h = (location.hash || '#/dashboard').slice(2);
+  document.querySelectorAll('.nav a[data-r]').forEach((a) => a.classList.toggle('on', a.dataset.r === h));
+}
+function go(r) { location.hash = '#/' + r; }
+async function route() {
   if (!S) return;
-  for (const t of [2, 3, 5]) renderSlip(t);
-  renderJackpot(); renderBanner(); renderGames();
-  setStatus();
+  const h = (location.hash || '#/dashboard').slice(2), [a, b] = h.split('/');
+  updateNav();
+  if (a === 'slip' && [2, 3, 5].includes(+b)) return renderSlip(+b);
+  if (a === 'jackpot') return renderJackpot();
+  if (a === 'banner') return renderBanner();
+  if (a === 'telegram') return renderTelegram();
+  return renderDashboard();
 }
-function renderSlip(t) {
-  const s = S.slips[t], el = $('sl' + t);
-  el.innerHTML = `<h2>${t} odds slip <span class="badge ${s.handpick ? 'hp' : ''}">${s.handpick ? 'HANDPICKED' : 'AUTO'}</span> <span class="muted">total ${s.od.toFixed(2)}</span></h2>
-    <div>${s.legs.length ? s.legs.map((L) => `<label class="row"><input type="checkbox" data-slip="${t}" value="${esc(L.id)}|${esc(L.k)}|${L.i}"><span class="t">${esc(L.label)}</span></label>`).join('') : '<p class="muted">No games in this slip.</p>'}</div>
-    <div class="bar">
-      <button class="dng" data-act="rm" data-t="${t}" ${s.legs.length ? '' : 'disabled'}>Remove selected</button>
-      <button class="pri" data-act="add" data-t="${t}">Add selected from games below</button>
-      <button data-act="reset" data-t="${t}" ${s.handpick ? '' : 'disabled'}>Reset to auto</button>
+
+/* ---------- dashboard ---------- */
+function renderDashboard() {
+  const today = DAYS[0];
+  const slipCard = (n) => {
+    const d = DAYS[0], s = d.slips[n];
+    return `<div class="card"><div class="row"><h3 style="margin:0">${SLIPS[n]} slip</h3><div class="spacer"></div>${badge(s.handpick)}</div>
+      <div class="row" style="margin-top:12px"><div class="kpi"><small>Today</small><b class="mono">${s.legs.length}</b></div><div class="kpi"><small>Total odds</small><b class="mono">${s.od.toFixed(2)}</b></div></div>
+      <div class="stat" style="margin-top:8px">${DAYS.map((x) => `${x.label}: ${x.slips[n].handpick ? 'handpicked' : 'automatic'}`).join(' · ')}</div>
+      <div class="row" style="margin-top:14px"><button class="btn pri" onclick="go('slip/${n}')">Pick games</button></div></div>`;
+  };
+  const jp = S.jackpot;
+  $('#main').innerHTML = `<div class="top"><div><h1>Dashboard</h1><p>Today's slips, the jackpot, the notice bar and Telegram at a glance.</p></div>${savedLine()}</div>
+    <div class="grid g4" style="margin-bottom:14px">
+      <div class="card kpi"><small>Games open today</small><b>${today.games}</b></div>
+      <div class="card kpi"><small>Slips handpicked</small><b>${[2, 3, 5].reduce((n, t) => n + DAYS.filter((d) => d.slips[t].handpick).length, 0)} of ${DAYS.length * 3}</b></div>
+      <div class="card kpi"><small>Jackpot games</small><b>${jp.ids.length} of ${jp.max}</b></div>
+      <div class="card kpi"><small>Notice bar</small><b>${S.banner.on ? 'Showing' : 'Off'}</b></div>
+    </div>
+    <div class="grid g3">${[2, 3, 5].map(slipCard).join('')}</div>
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card"><div class="row"><h3 style="margin:0">Jackpot</h3><div class="spacer"></div>${badge(jp.handpick)}</div>
+        <p class="stat" style="margin:10px 0">${jp.ids.length} of ${jp.max} games in the weekly jackpot.</p>
+        <button class="btn pri" onclick="go('jackpot')">Edit jackpot</button></div>
+      <div class="card"><h3>Telegram</h3><p class="stat" id="tgLine">Checking…</p><button class="btn" onclick="go('telegram')">Open Telegram and X</button></div>
     </div>`;
+  loadTelegramLine();
 }
-function renderJackpot() {
-  const j = S.jackpot, el = $('jp');
-  el.innerHTML = `<h2>Jackpot <span class="badge ${j.handpick ? 'hp' : ''}">${j.handpick ? 'HANDPICKED' : 'AUTO'}</span> <span class="muted">${j.ids.length} of ${j.max} games</span></h2>
-    <div>${j.ids.length ? j.ids.map((x) => `<label class="row"><input type="checkbox" data-jp="${esc(x.id)}"><span class="t">${esc(x.label)}</span></label>`).join('') : '<p class="muted">No games in the jackpot.</p>'}</div>
-    <div class="bar">
-      <button class="dng" data-act="jrm" ${j.ids.length ? '' : 'disabled'}>Remove selected</button>
-      <button class="pri" data-act="jadd">Add selected from games below</button>
-      <button data-act="jreset" ${j.handpick ? '' : 'disabled'}>Reset to auto</button>
-    </div>`;
+async function loadTelegramLine() {
+  try { tgCache = await api('GET', '/admin/api/telegram'); } catch { tgCache = { ready: false }; }
+  const el = $('#tgLine'); if (el) el.textContent = tgCache.ready ? 'Bot and channel are set. Morning picks and results post by themselves.' : 'Telegram is not fully set up on the backend. Check the Telegram page.';
+  updateNav();
 }
+window.go = go;
+
+/* ---------- slip page ---------- */
+async function renderSlip(n) {
+  $('#main').innerHTML = '<div class="empty">Loading…</div>';
+  const d = await api('GET', '/admin/api/day/' + curDay);
+  const dayInfo = DAYS.find((x) => x.key === curDay);
+  const s = d.slips[n];
+  const counts = {};
+  for (const c of CHIPS) counts[c.k + c.i] = d.games.filter((g) => g.options.some((o) => o.k === c.k && o.i === c.i)).length;
+  if (!chipOn || !CHIPS.find((c) => c.k + c.i === chipOn)) chipOn = CHIPS.find((c) => counts[c.k + c.i]) ? CHIPS.find((c) => counts[c.k + c.i]).k + CHIPS.find((c) => counts[c.k + c.i]).i : CHIPS[0].k + CHIPS[0].i;
+  const chip = CHIPS.find((c) => c.k + c.i === chipOn);
+  const list = d.games.map((g) => ({ g, o: g.options.find((o) => o.k === chip.k && o.i === chip.i) })).filter((x) => x.o).sort((a, b) => b.o.c - a.o.c || a.g.time.localeCompare(b.g.time));
+  const picked = sel[n] || (sel[n] = new Set());
+  const dayTabs = DAYS.map((x) => `<button class="tab ${x.key === curDay ? 'on' : ''}" onclick="setDay('${x.key}')"><b>${esc(x.label)}</b><small>${esc(x.short)} · ${x.games} games · ${x.slips[n].handpick ? 'handpicked' : 'automatic'}</small></button>`).join('');
+  const legs = s.legs.length ? s.legs.map((L) => `<tr><td style="width:34px"><input type="checkbox" data-rm="${esc(L.id + '|' + L.k + '|' + L.i)}"></td><td><b>${esc(L.label.split(': ')[0])}</b><div class="sub">${esc(L.label.split(': ').slice(1).join(': '))}</div></td><td class="mono" style="text-align:right">${L.od.toFixed(2)}</td></tr>`).join('') : `<tr><td colspan="3" class="empty">No games in this slip for ${esc(dayInfo.label.toLowerCase())}.</td></tr>`;
+  $('#main').innerHTML = `<div class="top"><div><h1>${SLIPS[n]} slip</h1><p>Pick a day, then a market. Tick the games you want and add them in one go.</p></div>${savedLine()}</div>
+    <div class="tabs">${dayTabs}</div>
+    <div class="grid g4" style="margin-bottom:14px">
+      <div class="card kpi"><small>Status</small><b style="font-size:16px">${s.handpick ? 'Handpicked' : 'Automatic'}</b></div>
+      <div class="card kpi"><small>Games</small><b>${s.legs.length}</b></div>
+      <div class="card kpi"><small>Total odds</small><b class="mono">${s.od.toFixed(2)}</b></div>
+      <div class="card kpi"><small>Target</small><b class="mono">≈ ${n}.00</b></div>
+    </div>
+    <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:start">
+      <div class="card"><div class="row" style="margin-bottom:10px"><h3 style="margin:0">Slip for ${esc(dayInfo.label.toLowerCase())}</h3><div class="spacer"></div>${badge(s.handpick)}</div>
+        <table><tbody>${legs}</tbody></table>
+        <div class="row" style="margin-top:12px"><button class="btn dng sm" id="rmBtn">Remove selected</button><div class="spacer"></div><button class="btn sm" id="resetBtn" ${s.handpick ? '' : 'disabled'}>Reset this day to automatic</button></div>
+      </div>
+      <div class="card"><h3>Add games</h3>
+        <div class="chips" style="margin-bottom:14px">${CHIPS.map((c) => `<button class="chip ${c.k + c.i === chipOn ? 'on' : ''} ${counts[c.k + c.i] ? '' : 'zero'}" data-chip="${c.k + c.i}">${esc(c.l)} <i>${counts[c.k + c.i]}</i></button>`).join('')}</div>
+        <div class="sub" style="margin-bottom:8px">${list.length} game${list.length === 1 ? '' : 's'} for "${esc(chip.l)}", strongest first.</div>
+        ${list.length ? `<table><thead><tr><th style="width:34px"></th><th>Match</th><th>Kick-off</th><th style="text-align:right">Odds</th><th style="text-align:right">Chance</th></tr></thead><tbody>${list.map(({ g, o }) => { const key = g.id + '|' + o.k + '|' + o.i; return `<tr><td><input type="checkbox" data-add="${esc(key)}" ${picked.has(key) ? 'checked' : ''}></td><td><b>${esc(g.label)}</b><div class="sub">${esc(g.league)}</div></td><td class="mono">${esc(g.time)}</td><td class="mono" style="text-align:right">${o.od.toFixed(2)}</td><td class="mono" style="text-align:right">${o.c}%</td></tr>`; }).join('')}</tbody></table>` : '<div class="empty">No open games for this market on this day.</div>'}
+      </div>
+    </div>
+    <div class="sticky ${picked.size ? '' : 'hide'}" id="stickyBar"><span><b id="pickN">${picked.size}</b> selected</span><div class="row"><button class="btn sm" id="clearPick">Clear</button><button class="btn pri" id="addBtn">Add to ${SLIPS[n]} slip · ${esc(dayInfo.label)}</button></div></div>`;
+  document.querySelectorAll('[data-chip]').forEach((b) => b.onclick = () => { chipOn = b.dataset.chip; renderSlip(n); });
+  document.querySelectorAll('[data-add]').forEach((c) => c.onchange = () => { c.checked ? picked.add(c.dataset.add) : picked.delete(c.dataset.add); const bar = $('#stickyBar'); bar.classList.toggle('hide', !picked.size); $('#pickN').textContent = picked.size; });
+  $('#clearPick').onclick = () => { picked.clear(); renderSlip(n); };
+  $('#addBtn').onclick = async () => {
+    const legs = [...picked].map((k) => { const [id, kk, i] = k.split('|'); return { id, k: kk, i: +i }; });
+    try { await api('POST', `/admin/api/slip/${n}/${curDay}/add`, { legs }); picked.clear(); await loadState(); toast(legs.length + ' games added to the ' + SLIPS[n] + ' slip.', 'ok'); renderSlip(n); }
+    catch (e) { toast(e.message, 'bad'); }
+  };
+  $('#rmBtn').onclick = async () => {
+    const legs = [...document.querySelectorAll('[data-rm]:checked')].map((c) => { const [id, k, i] = c.dataset.rm.split('|'); return { id, k, i: +i }; });
+    if (!legs.length) return toast('Tick the games to remove first.', 'bad');
+    try { await api('POST', `/admin/api/slip/${n}/${curDay}/remove`, { legs }); await loadState(); toast(legs.length + ' removed.', 'ok'); renderSlip(n); }
+    catch (e) { toast(e.message, 'bad'); }
+  };
+  $('#resetBtn').onclick = async () => {
+    if (!confirm('Go back to the automatic ' + SLIPS[n] + ' slip for ' + dayInfo.label.toLowerCase() + '?')) return;
+    try { await api('POST', `/admin/api/slip/${n}/${curDay}/reset`); await loadState(); toast('Back to automatic.', 'ok'); renderSlip(n); }
+    catch (e) { toast(e.message, 'bad'); }
+  };
+}
+window.setDay = (k) => { curDay = k; chipOn = null; route(); };
+
+/* ---------- jackpot ---------- */
+async function renderJackpot() {
+  $('#main').innerHTML = '<div class="empty">Loading…</div>';
+  const days = await Promise.all(DAYS.map((d) => api('GET', '/admin/api/day/' + d.key)));
+  const jp = S.jackpot, full = jp.ids.length >= jp.max;
+  const rows = days.map((d, n) => d.games.length ? `<div class="sub" style="margin:14px 0 6px;font-weight:600;color:var(--ink)">${esc(DAYS[n].label)} · ${esc(DAYS[n].short)}</div><table><tbody>${d.games.map((g) => `<tr><td style="width:34px"><input type="checkbox" data-jadd="${esc(g.id)}" ${jpSel.has(g.id) ? 'checked' : ''}></td><td><b>${esc(g.label)}</b><div class="sub">${esc(g.league)}</div></td><td class="mono">${esc(g.time)}</td></tr>`).join('')}</tbody></table>` : '').join('');
+  $('#main').innerHTML = `<div class="top"><div><h1>Jackpot</h1><p>The weekly jackpot holds up to ${jp.max} games. Add or remove them here.</p></div>${savedLine()}</div>
+    <div class="grid g2" style="align-items:start">
+      <div class="card"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">In the jackpot</h3><div class="spacer"></div>${badge(jp.handpick)}<span class="pill">${jp.ids.length} / ${jp.max}</span></div>
+        ${jp.ids.length ? `<table><tbody>${jp.ids.map((x) => `<tr><td style="width:34px"><input type="checkbox" data-jrm="${esc(x.id)}"></td><td>${esc(x.label)}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">No games yet.</div>'}
+        <div class="row" style="margin-top:12px"><button class="btn dng sm" id="jrm">Remove selected</button><div class="spacer"></div><button class="btn sm" id="jreset" ${jp.handpick ? '' : 'disabled'}>Reset to automatic</button></div></div>
+      <div class="card"><h3>Add games from any day</h3><p class="sub" style="margin-top:-4px">${full ? 'The jackpot is full. Remove a game first.' : 'Tick games across the three days, then add them.'}</p>${rows || '<div class="empty">No open games right now.</div>'}</div>
+    </div>
+    <div class="sticky ${jpSel.size ? '' : 'hide'}" id="stickyBar"><span><b>${jpSel.size}</b> selected · ${jp.ids.length + jpSel.size} of ${jp.max}</span><div class="row"><button class="btn sm" id="jclear">Clear</button><button class="btn pri" id="jadd" ${full ? 'disabled' : ''}>Add to jackpot</button></div></div>`;
+  document.querySelectorAll('[data-jadd]').forEach((c) => c.onchange = () => { c.checked ? jpSel.add(c.dataset.jadd) : jpSel.delete(c.dataset.jadd); renderJackpot(); });
+  $('#jclear').onclick = () => { jpSel.clear(); renderJackpot(); };
+  $('#jadd').onclick = async () => {
+    if (jp.ids.length + jpSel.size > jp.max) return toast('The jackpot holds at most ' + jp.max + ' games.', 'bad');
+    try { await api('POST', '/admin/api/jackpot/add', { ids: [...jpSel] }); jpSel.clear(); await loadState(); toast('Added to the jackpot.', 'ok'); renderJackpot(); }
+    catch (e) { toast(e.message, 'bad'); }
+  };
+  $('#jrm').onclick = async () => {
+    const ids = [...document.querySelectorAll('[data-jrm]:checked')].map((c) => c.dataset.jrm);
+    if (!ids.length) return toast('Tick the games to remove first.', 'bad');
+    try { await api('POST', '/admin/api/jackpot/remove', { ids }); await loadState(); toast('Removed.', 'ok'); renderJackpot(); }
+    catch (e) { toast(e.message, 'bad'); }
+  };
+  $('#jreset').onclick = async () => { if (!confirm('Go back to the automatic jackpot?')) return; try { await api('POST', '/admin/api/jackpot/reset'); await loadState(); toast('Back to automatic.', 'ok'); renderJackpot(); } catch (e) { toast(e.message, 'bad'); } };
+}
+
+/* ---------- notice bar ---------- */
 function renderBanner() {
-  const b = S.banner || {};
-  if (document.activeElement !== $('bOn')) $('bOn').checked = !!b.on;
-  if (document.activeElement !== $('bText')) $('bText').value = b.text || '';
-  if (document.activeElement !== $('bLink')) $('bLink').value = b.link || '';
+  const b = S.banner;
+  $('#main').innerHTML = `<div class="top"><div><h1>Notice bar</h1><p>A short message across the top of every page. Changes save on their own.</p></div>${savedLine()}</div>
+    <div class="grid g2" style="align-items:start">
+      <div class="card">
+        <div class="field"><label class="row"><input id="bOn" type="checkbox" ${b.on ? 'checked' : ''}> Show the notice on the site</label></div>
+        <div class="field"><label for="bText">Message</label><textarea id="bText" rows="2" maxlength="200">${esc(b.text)}</textarea><small>One or two short sentences, up to 200 characters.</small></div>
+        <div class="grid g2"><div class="field"><label for="bLink">Link (optional)</label><input id="bLink" type="url" placeholder="https://zurepick.com/how-we-pick.html" value="${esc(b.link)}"><small>Full https address only.</small></div>
+        <div class="field"><label for="bLinkText">Link text</label><input id="bLinkText" type="text" maxlength="40" value="${esc(b.linkText)}"></div></div>
+        <div class="grid g2"><div class="field"><label for="bStyle">Style</label><select id="bStyle"><option value="info" ${b.style === 'info' ? 'selected' : ''}>Info (blue)</option><option value="warn" ${b.style === 'warn' ? 'selected' : ''}>Warning (amber)</option><option value="promo" ${b.style === 'promo' ? 'selected' : ''}>Promotion (green)</option></select></div>
+        <div class="field"><label for="bHide">Hide after</label><input id="bHide" type="date" value="${esc(b.hideAfter)}"><small>Optional. It switches itself off after this day.</small></div></div>
+        <div class="field"><label class="row"><input id="bClose" type="checkbox" ${b.closable ? 'checked' : ''}> Let visitors close it</label></div>
+      </div>
+      <div class="card"><h3>Preview</h3><div id="bPrev" class="preview pv-${esc(b.style)}" style="margin-bottom:10px"></div><p class="sub">This is how it looks at the top of the site. A visitor who closes it won't see it again until you change the message.</p></div>
+    </div>`;
+  const ids = ['bOn', 'bText', 'bLink', 'bLinkText', 'bStyle', 'bHide', 'bClose'];
+  ids.forEach((id) => $('#' + id).addEventListener('input', bannerChanged));
+  ids.forEach((id) => $('#' + id).addEventListener('change', bannerChanged));
+  drawPreview();
 }
-function renderGames() {
-  const el = $('games'), keep = new Set([...document.querySelectorAll('#games .chip.on')].map((b) => b.dataset.key));
-  el.innerHTML = S.games.length ? S.games.map((g) => `<div class="game"><b>${esc(g.label)} <span class="muted">${esc(g.time)}</span></b>
-    <div class="chips">${g.options.map((o) => `<button class="chip ${keep.has(keyOf(g.id, o.k, o.i)) || pending.has(keyOf(g.id, o.k, o.i)) ? 'on' : ''}" data-key="${esc(keyOf(g.id, o.k, o.i))}" data-game="${esc(g.id)}" data-chip="1">${esc(o.label)} · ${o.od.toFixed(2)}</button>`).join('')}</div>
-    <label class="muted"><input type="checkbox" data-jgame="${esc(g.id)}" ${jpPick.has(g.id) ? 'checked' : ''}> add this game to the jackpot</label></div>`).join('') : '<p class="muted">No open games with prices right now.</p>';
+function drawPreview() {
+  const el = $('#bPrev'); if (!el) return;
+  el.className = 'preview pv-' + $('#bStyle').value;
+  const t = $('#bText').value || 'Your message appears here.', link = $('#bLink').value, lt = $('#bLinkText').value || 'Read more';
+  el.innerHTML = `<span>${esc(t)}</span>${link && /^https?:\/\//.test(link) ? ` <a href="${esc(link)}" style="color:inherit;font-weight:700;text-decoration:underline" target="_blank" rel="noopener">${esc(lt)}</a>` : ''}${$('#bClose').checked ? '<span style="margin-left:auto;opacity:.7">×</span>' : ''}`;
 }
-function showLogin() { $('app').classList.add('hidden'); $('logout').classList.add('hidden'); $('login').classList.remove('hidden'); $('status').textContent = ''; }
-function showApp() { $('login').classList.add('hidden'); $('app').classList.remove('hidden'); $('logout').classList.remove('hidden'); }
+function bannerChanged() {
+  drawPreview(); clearTimeout(bannerT);
+  bannerT = setTimeout(async () => {
+    const body = { on: $('#bOn').checked, text: $('#bText').value, link: $('#bLink').value, linkText: $('#bLinkText').value, style: $('#bStyle').value, hideAfter: $('#bHide').value, closable: $('#bClose').checked };
+    try { S = { ...S, ...(await api('POST', '/admin/api/banner', body)) }; updateNav(); const sv = document.querySelector('.save'); if (sv) sv.outerHTML = savedLine(); }
+    catch (e) { toast(e.message, 'bad'); }
+  }, 900);
+}
 
-async function load() { try { S = await fetch('/admin/api/state', { credentials: 'same-origin' }).then((r) => { if (r.status === 401) throw new Error('login'); return r.json(); }); showApp(); render(); note(''); } catch (e) { if (e.message === 'login') showLogin(); else note(e.message, true); } }
-async function apply(p, okMsg) {
-  try { S = await p; render(); if (okMsg) note(okMsg); else note(''); return true; }
-  catch (e) { note(e.message, true); return false; }
+/* ---------- Telegram and X ---------- */
+let tgMode = 'slips', tgText = '';
+async function renderTelegram() {
+  if (!tgCache) { try { tgCache = await api('GET', '/admin/api/telegram'); } catch (e) { tgCache = { ready: false, problem: e.message }; } }
+  const t = tgCache, modes = t.modes || {};
+  $('#main').innerHTML = `<div class="top"><div><h1>Telegram and X</h1><p>Picks and results go to the channel by themselves at set times. Use these to send now or after a change.</p></div></div>
+    <div class="grid g2" style="align-items:start">
+      <div class="card"><div class="row" style="margin-bottom:10px"><h3 style="margin:0">Channel</h3><div class="spacer"></div><span class="badge ${t.ready ? 'ok' : 'bad'}">${t.ready ? 'Ready' : 'Needs attention'}</span></div>
+        <table><tbody>
+          <tr><td class="sub">Channel</td><td>${esc(t.channel || 'Not named')}</td></tr>
+          <tr><td class="sub">Bot token</td><td>${t.botSet ? 'Set' : '<span style="color:var(--bad)">Missing</span>'}</td></tr>
+          <tr><td class="sub">Chat</td><td>${t.chatSet ? 'Set' : '<span style="color:var(--bad)">Missing</span>'}</td></tr>
+          <tr><td class="sub">Memory</td><td>${t.memory ? esc(t.memory) : '—'}</td></tr>
+          <tr><td class="sub">Last morning post</td><td>${esc(t.lastMorning || 'None yet')}</td></tr>
+          <tr><td class="sub">Last results post</td><td>${esc(t.lastResults || 'None yet')}</td></tr>
+          <tr><td class="sub">Last problem</td><td>${t.problem ? `<span class="badge bad">${esc(t.problem)}</span>` : 'None'}</td></tr>
+        </tbody></table></div>
+      <div class="card"><h3>Send now</h3><p class="sub" style="margin-top:-4px">Choose what to send. You'll see the exact message first, then confirm.</p>
+        <div class="chips" style="margin-bottom:12px">${Object.entries(modes).map(([k, l]) => `<button class="chip ${k === tgMode ? 'on' : ''}" data-mode="${k}">${esc(l)}</button>`).join('')}</div>
+        <div class="row"><button class="btn" id="prev">Preview message</button><div class="spacer"></div><button class="btn pri" id="send" disabled>Send to channel</button></div>
+        <div id="prevBox" style="margin-top:14px"><div class="empty">Choose a message and press Preview.</div></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px"><div class="row"><h3 style="margin:0">Share on X</h3><div class="spacer"></div><span class="badge">Manual</span></div>
+      <p class="sub" style="margin:8px 0 12px">X only allows automatic posting on a paid plan, so this opens X with the text already written. Check it, then press Post.</p>
+      <div class="row"><a class="btn" id="xlink" href="#" target="_blank" rel="noopener" aria-disabled="true">Open X with this message</a></div></div>`;
+  document.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { tgMode = b.dataset.mode; tgText = ''; renderTelegram(); });
+  $('#prev').onclick = previewTg;
+  $('#send').onclick = sendTg;
+  if (tgText) showPrev(tgText);
 }
-async function refreshSoon() { clearInterval(saveTimer); saveTimer = setInterval(async () => { if (!S || S.saving.status === 'saving' || S.saving.status === 'unsaved') { try { S = await fetch('/admin/api/state', { credentials: 'same-origin' }).then((r) => r.json()); render(); } catch {} } }, 15000); }
+async function previewTg() {
+  try { const r = await api('POST', '/admin/api/telegram/preview', { mode: tgMode }); tgText = r.text || ''; if (!tgText) return showPrev(''); showPrev(tgText); }
+  catch (e) { toast(e.message, 'bad'); }
+}
+function showPrev(html) {
+  const box = $('#prevBox'), send = $('#send'), x = $('#xlink');
+  if (!html) { box.innerHTML = '<div class="empty">Nothing to post for this one yet.</div>'; send.disabled = true; x.setAttribute('aria-disabled', 'true'); x.removeAttribute('href'); return; }
+  const plain = new DOMParser().parseFromString(html.replace(/<br\s*\/?>/g, '\n'), 'text/html').body.textContent;
+  box.innerHTML = `<div class="msg"></div>`; box.querySelector('.msg').textContent = plain;
+  send.disabled = false;
+  x.href = 'https://x.com/intent/post?text=' + encodeURIComponent(plain.slice(0, 260) + (plain.length > 260 ? '…' : '') + '\n\nhttps://zurepick.com'); x.removeAttribute('aria-disabled');
+}
+async function sendTg() {
+  if (!tgText) return;
+  if (!confirm('Send this message to the Telegram channel now?')) return;
+  try { await api('POST', '/admin/api/telegram/send', { mode: tgMode, confirm: true }); toast('Sent to the channel.', 'ok'); tgCache = null; tgCache = await api('GET', '/admin/api/telegram'); renderTelegram(); }
+  catch (e) { toast(e.message, 'bad'); }
+}
 
-document.addEventListener('click', (ev) => {
-  const chip = ev.target.closest('[data-chip]');
-  if (chip) { chip.classList.toggle('on'); const k = chip.dataset.key; pending.has(k) ? pending.delete(k) : pending.add(k); return; }
-  const b = ev.target.closest('button[data-act]'); if (!b) return;
-  const a = b.dataset.act, t = +b.dataset.t;
-  if (a === 'add') {
-    const legs = [...pending].map((k) => { const [id, kk, i] = k.split('|'); return { id, k: kk, i: +i }; });
-    if (!legs.length) return note('Tap the outcomes you want first, then press add.', true);
-    apply(api('POST', `/admin/api/slip/${t}/add`, { legs }), legs.length + ' added to the ' + t + ' odds slip.').then((ok) => { if (ok) { pending.clear(); render(); } });
-  }
-  if (a === 'rm') {
-    const legs = [...document.querySelectorAll(`input[data-slip="${t}"]:checked`)].map((c) => { const [id, k, i] = c.value.split('|'); return { id, k, i: +i }; });
-    if (!legs.length) return note('Tick the games to remove first.', true);
-    apply(api('POST', `/admin/api/slip/${t}/remove`, { legs }), legs.length + ' removed from the ' + t + ' odds slip.');
-  }
-  if (a === 'reset') { if (confirm('Go back to the automatic ' + t + ' odds slip?')) apply(api('POST', `/admin/api/slip/${t}/reset`), 'Back to automatic.'); }
-  if (a === 'jadd') {
-    const ids = [...jpPick]; if (!ids.length) return note('Tick the games you want in the jackpot first.', true);
-    if (S.jackpot.ids.length + ids.length > S.jackpot.max) return note('The jackpot holds at most ' + S.jackpot.max + ' games.', true);
-    apply(api('POST', '/admin/api/jackpot/add', { ids }), ids.length + ' added to the jackpot.').then((ok) => { if (ok) { jpPick.clear(); render(); } });
-  }
-  if (a === 'jrm') {
-    const ids = [...document.querySelectorAll('input[data-jp]:checked')].map((c) => c.dataset.jp);
-    if (!ids.length) return note('Tick the games to remove first.', true);
-    apply(api('POST', '/admin/api/jackpot/remove', { ids }), ids.length + ' removed from the jackpot.');
-  }
-  if (a === 'jreset') { if (confirm('Go back to the automatic jackpot?')) apply(api('POST', '/admin/api/jackpot/reset'), 'Back to automatic.'); }
+/* ---------- login, boot ---------- */
+function showLogin() { $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); }
+function showApp() { $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); }
+async function boot() {
+  try { await loadState(); showApp(); if (!location.hash) location.hash = '#/dashboard'; await route(); }
+  catch (e) { if (e.message && e.message.includes('sign in')) showLogin(); else { showApp(); $('#main').innerHTML = `<div class="card"><h3>Could not load</h3><p class="sub">${esc(e.message)}</p></div>`; } }
+}
+$('#loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); $('#loginErr').textContent = '';
+  try { const r = await fetch('/admin/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ user: $('#user').value, password: $('#pass').value }) }); const j = await r.json(); if (!r.ok) throw new Error(j.error); $('#pass').value = ''; await boot(); }
+  catch (err) { $('#loginErr').textContent = err.message; }
 });
-document.addEventListener('change', (ev) => { const g = ev.target.dataset && ev.target.dataset.jgame; if (g) { ev.target.checked ? jpPick.add(g) : jpPick.delete(g); } });
-let bannerTimer = null;
-function saveBanner() { clearTimeout(bannerTimer); bannerTimer = setTimeout(() => apply(api('POST', '/admin/api/banner', { on: $('bOn').checked, text: $('bText').value, link: $('bLink').value }), ''), 900); }
-['bOn', 'bText', 'bLink'].forEach((id) => $(id).addEventListener('input', saveBanner));
-$('bOn').addEventListener('change', saveBanner);
-
-$('loginForm').addEventListener('submit', async (e) => {
-  e.preventDefault(); $('loginErr').textContent = '';
-  try { const r = await fetch('/admin/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ user: $('user').value, password: $('pass').value }) }); const j = await r.json(); if (!r.ok) throw new Error(j.error); $('pass').value = ''; await load(); refreshSoon(); }
-  catch (err) { $('loginErr').textContent = err.message; }
-});
-$('logout').addEventListener('click', async () => { await fetch('/admin/api/logout', { method: 'POST', headers: { 'x-admin': '1' } }); S = null; showLogin(); });
-load(); refreshSoon();
+$('#logout').addEventListener('click', async () => { await fetch('/admin/api/logout', { method: 'POST', headers: { 'x-admin': '1' } }); S = null; showLogin(); });
+window.addEventListener('hashchange', () => route());
+setInterval(async () => { if (S && !document.hidden) { try { S = await api('GET', '/admin/api/state'); DAYS = S.days; updateNav(); const sv = document.querySelector('.save'); if (sv && !document.activeElement?.matches?.('input,textarea,select')) sv.outerHTML = savedLine(); } catch {} } }, 20000);
+boot();
 </script></body></html>
