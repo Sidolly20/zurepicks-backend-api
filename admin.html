@@ -77,6 +77,7 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--acc)}
       <div class="grp">Site</div>
       <a href="#/banner" data-r="banner">Notice bar <span class="pill" data-st="bn"></span></a>
       <div class="grp">Channels</div>
+      <a href="#/ai" data-r="ai">AI card <span class="pill">new</span></a>
       <a href="#/telegram" data-r="telegram">Telegram and X <span class="pill" data-st="tg"></span></a>
       <div class="grp">Links</div>
       <a href="https://zurepick.com" target="_blank" rel="noopener">View website ↗</a>
@@ -133,6 +134,7 @@ async function route() {
   if (a === 'jackpot') return renderJackpot();
   if (a === 'banner') return renderBanner();
   if (a === 'telegram') return renderTelegram();
+  if (a === 'ai') return renderAi();
   return renderDashboard();
 }
 
@@ -340,6 +342,49 @@ async function sendTg() {
   if (!confirm('Send this message to the Telegram channel now?')) return;
   try { await api('POST', '/admin/api/telegram/send', { mode: tgMode, confirm: true }); toast('Sent to the channel.', 'ok'); tgCache = null; tgCache = await api('GET', '/admin/api/telegram'); renderTelegram(); }
   catch (e) { toast(e.message, 'bad'); }
+}
+
+/* ---------- AI card ---------- */
+const AI = { day: null, target: 2, custom: '', markets: new Set(), res: null, busy: false, posted: null };
+const AI_T = [2, 3, 5, 10];
+async function renderAi() {
+  if (!AI.day) AI.day = DAYS[0].key;
+  const r = AI.res, tgt = AI.custom ? +AI.custom : AI.target;
+  $('#main').innerHTML = `<div class="top"><div><h1>AI card</h1><p>The AI builds a slip, you see it as the card picture, then post it to the channel. Its result goes out by itself at full time, with the WON or LOST seal.</p></div></div>
+    <div class="grid g2" style="align-items:start">
+      <div class="card"><h3>1 · Build</h3>
+        <div class="field"><label>Day</label><div class="chips">${DAYS.map((d) => `<button class="chip ${d.key === AI.day ? 'on' : ''}" data-aiday="${d.key}">${esc(d.label)} <i>${d.games} games</i></button>`).join('')}</div></div>
+        <div class="field"><label>Target odds</label><div class="chips">${AI_T.map((n) => `<button class="chip ${!AI.custom && AI.target === n ? 'on' : ''}" data-aitg="${n}">${n} odds</button>`).join('')}<input id="aiCustom" type="text" inputmode="decimal" placeholder="other" value="${esc(AI.custom)}" style="width:90px"></div></div>
+        <div class="field"><label>Kinds of picks <small style="display:inline">(none ticked = any)</small></label><div class="chips">${[['win', 'Win'], ['dc', 'Double chance'], ['goals', 'Goals'], ['btts', 'Both score']].map(([k, l]) => `<button class="chip ${AI.markets.has(k) ? 'on' : ''}" data-aimk="${k}">${l}</button>`).join('')}</div></div>
+        <div class="row"><button class="btn pri" id="aiBuild" ${AI.busy ? 'disabled' : ''}>${AI.busy ? 'Working…' : (r ? 'Try another' : 'Build with AI')}</button></div>
+        ${r ? `<p class="stat" style="margin-top:12px">${r.legs.length} games · total odds <b>${r.od.toFixed(2)}</b> · ${r.chance}% combined chance</p>
+          <div class="msg" style="margin-top:8px">${r.legs.map((x) => esc(`${x.time} ${x.h} v ${x.a}\n   ${x.pick} @${x.od.toFixed(2)} (${x.c}%) · ${x.lg}`)).join('\n')}</div>` : ''}
+      </div>
+      <div class="card"><h3>2 · Card and post</h3>
+        ${r && r.preview ? `<img src="${r.preview}" alt="Card preview" style="width:100%;max-width:420px;border-radius:14px;display:block;margin:0 auto 12px">` : `<div class="empty">${r ? esc(r.previewError || 'No picture') : 'Build a slip to see its card here.'}</div>`}
+        <div class="row" style="margin-top:12px"><button class="btn pri" id="aiPost" ${r && !AI.busy ? '' : 'disabled'}>Post to channel</button></div>
+        ${AI.posted ? `<div style="margin-top:14px"><p class="stat">${AI.posted.how === 'card' ? '✅ Posted to the channel as a card.' : '⚠️ The picture could not be sent, so the text went instead (' + esc(AI.posted.note || '') + ').'}</p>
+          <div class="row"><a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(AI.posted.xlink)}">Share on X</a><a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(AI.posted.shareUrl)}">Open the card page</a></div>
+          <p class="sub" style="margin-top:8px">The X post shows the card picture under your text. X can take a few minutes to refresh a link it has seen before.</p></div>` : ''}
+      </div>
+    </div>`;
+  document.querySelectorAll('[data-aiday]').forEach((b) => b.onclick = () => { AI.day = b.dataset.aiday; AI.res = null; AI.posted = null; renderAi(); });
+  document.querySelectorAll('[data-aitg]').forEach((b) => b.onclick = () => { AI.target = +b.dataset.aitg; AI.custom = ''; AI.res = null; AI.posted = null; renderAi(); });
+  document.querySelectorAll('[data-aimk]').forEach((b) => b.onclick = () => { const k = b.dataset.aimk; AI.markets.has(k) ? AI.markets.delete(k) : AI.markets.add(k); AI.res = null; AI.posted = null; renderAi(); });
+  $('#aiCustom').onchange = (e) => { AI.custom = e.target.value.replace(',', '.').trim(); AI.res = null; AI.posted = null; renderAi(); };
+  $('#aiBuild').onclick = async () => {
+    AI.busy = true; const prev = AI.res; renderAi();
+    try { AI.res = await api('POST', '/admin/api/ai/build', { day: AI.day, target: tgt, markets: [...AI.markets], shuffle: !!prev, avoid: prev ? prev.key : '' }); AI.posted = null; }
+    catch (e) { toast(e.message, 'bad'); AI.res = prev; }
+    AI.busy = false; renderAi();
+  };
+  $('#aiPost').onclick = async () => {
+    if (!AI.res || !confirm(`Post this ${AI.res.od.toFixed(2)} odds slip to the Telegram channel now?`)) return;
+    AI.busy = true; renderAi();
+    try { AI.posted = await api('POST', '/admin/api/ai/post', { confirm: true, target: AI.res.target, legs: AI.res.legs.map(({ id, k, i }) => ({ id, k, i })) }); toast('Posted.', 'ok'); }
+    catch (e) { toast(e.message, 'bad'); }
+    AI.busy = false; renderAi();
+  };
 }
 
 /* ---------- login, boot ---------- */

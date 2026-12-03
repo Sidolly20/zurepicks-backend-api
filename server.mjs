@@ -9,9 +9,11 @@ import { build } from './posts.mjs';
 import { enabled as memoryOn } from './persist.mjs';
 import { TZ } from './core.mjs';
 import { sendTelegram } from './scheduler.mjs';
+import { cardCached, cardPage } from './cards.mjs';
+import { aiBuild, aiPreview, aiPost } from './aihub.mjs';
 
 const PORT = process.env.PORT || 3000, app = express(); app.use(cors());
-configureAdmin({ matchesFor, dataJson, dayAt, afterSave: () => dispatchUpdate(60000), jackpotAuto: async () => ((await dataJson('jackpot-auto.json')) || {}).ids || [],
+configureAdmin({ ai: { build: aiBuild, preview: aiPreview, post: aiPost }, matchesFor, dataJson, dayAt, afterSave: () => dispatchUpdate(60000), jackpotAuto: async () => ((await dataJson('jackpot-auto.json')) || {}).ids || [],
   telegram: {
     status: () => { const lr = state.lastRun || {}, bad = Object.values(lr).find((x) => /^error/.test(x.result || '')); return { ready: !!(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID), channel: process.env.TELEGRAM_CHANNEL || '', botSet: !!process.env.TELEGRAM_BOT_TOKEN, chatSet: !!process.env.TELEGRAM_CHAT_ID, memory: memoryOn() ? 'Supabase' : 'Not set', lastMorning: lr.slips?.at || null, lastResults: lr.daily?.at || null, problem: state.persistError || bad?.result || null }; },
     build: (mode) => build(mode, new Date(), { matchesFor, dataJson, dayAt, site: process.env.SITE_URL || 'https://zurepick.com', tz: TZ, combosFor }),
@@ -34,6 +36,16 @@ app.get('/api/live', async (req, res) => {
 });
 
 app.use(['/api/ai-chat'], (req, res) => res.status(410).json({ error: 'Retired. Use the AI Picker on the website.' }));
+// Public card pages: the picture, and a share page whose preview tags make X show the card under a tweet.
+const okId = (id) => /^[sp][\w-]{4,24}$/.test(id);
+app.get('/card/:id.png', async (req, res) => {
+  try { const id = req.params.id; const c = okId(id) && await cardCached(id); if (!c) return res.status(404).type('text').send('Card not found'); res.set('Cache-Control', 'public, max-age=60').type('png').send(c.png); }
+  catch (e) { res.status(500).type('text').send('Could not draw the card'); }
+});
+app.get('/card/:id', async (req, res) => {
+  try { const id = req.params.id; const c = okId(id) && await cardCached(id); if (!c) return res.status(404).type('text').send('Card not found'); res.set('Cache-Control', 'public, max-age=60').type('html').send(cardPage(id, c)); }
+  catch (e) { res.status(500).type('text').send('Could not draw the card'); }
+});
 mountAdmin(app, express);
 app.use((req, res) => res.status(404).json({ error: 'API route not found.' }));
 app.listen(PORT, () => { console.log('ZurePick live API on port ' + PORT); liveNow(); initAdmin().catch(() => {}); restoreState().finally(startScheduler); });

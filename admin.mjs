@@ -13,7 +13,7 @@ const DAY_NAMES = ['Today', 'Tomorrow', 'Day after'];
 const TG_MODES = { slips: "Today's picks", daily: 'Evening update', recap: 'Results', potd: 'Banker of the day' };
 const DELAY = +process.env.ADMIN_SAVE_DELAY_MS || 4000;
 export const admin = { o: emptyOverrides(), sha: null, loaded: false, version: 0, savedVersion: 0, status: 'idle', error: null, lastSaved: null, timer: null, flushing: false, lastLoadTry: 0, lastSend: 0 };
-const deps = { matchesFor: null, dayAt: null, afterSave: null, jackpotAuto: null, fetch: globalThis.fetch, telegram: null };
+const deps = { matchesFor: null, dayAt: null, afterSave: null, jackpotAuto: null, fetch: globalThis.fetch, telegram: null, ai: null };
 export function configureAdmin(d) { Object.assign(deps, d); }
 
 // ---- prices (same rule as the site: the bookmaker's price with the margin removed) ----
@@ -100,7 +100,7 @@ function sessionOf(req) { const m = /(?:^|;\s*)zp_admin=([a-f0-9]{64})/.exec(req
 
 export function mountAdmin(app, express) {
   const page = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'admin.html'), 'utf8');
-  app.use('/admin', express.json({ limit: '20kb' }));
+  app.use('/admin', express.json({ limit: '60kb' }));
   const guard = (write) => async (req, res, next) => {
     if (!sessionOf(req)) return res.status(401).json({ error: 'Log in first.' });
     if (write) {
@@ -113,7 +113,7 @@ export function mountAdmin(app, express) {
     try { const next = JSON.parse(JSON.stringify(admin.o)); await fn(next); admin.o = next; scheduleSave(); res.json({ ok: true, ...(await view()) }); }
     catch (e) { res.status(400).json({ error: e.message }); }
   };
-  app.get('/admin', (req, res) => { res.set({ 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "default-src 'self' 'unsafe-inline'" }).type('html').send(page); });
+  app.get('/admin', (req, res) => { res.set({ 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "default-src 'self' 'unsafe-inline'; img-src 'self' data:" }).type('html').send(page); });
   app.post('/admin/api/login', (req, res) => {
     const ip = ipOf(req); if (tooMany(ip)) return res.status(429).json({ error: 'Too many attempts. Wait 15 minutes.' });
     const user = process.env.ADMIN_USER || 'admin', pass = process.env.ADMIN_PASSWORD;
@@ -161,6 +161,20 @@ export function mountAdmin(app, express) {
     if (req.params.action === 'remove') return mutate(res, (o) => removeJackpot(o, autoIds, ids));
     if (req.params.action === 'reset') return mutate(res, (o) => resetJackpot(o));
     res.status(404).json({ error: 'Unknown action.' });
+  });
+
+  // AI card creator: build a slip with the AI Picker rules, see it as the card picture, post it to the channel
+  const guardAi = (req, res, next) => { if (!sessionOf(req)) return res.status(401).json({ error: 'Log in first.' }); if (req.get('x-admin') !== '1') return res.status(403).json({ error: 'Request refused.' }); if (!deps.ai) return res.status(503).json({ error: 'The AI card creator is not switched on.' }); next(); };
+  app.post('/admin/api/ai/build', guardAi, async (req, res) => {
+    try {
+      const r = await deps.ai.build(req.body || {}); let preview = null, previewError = null;
+      try { preview = 'data:image/png;base64,' + (await deps.ai.preview(r)).toString('base64'); } catch (e) { previewError = e.message; }
+      res.set('Cache-Control', 'no-store').json({ ...r, preview, previewError });
+    } catch (e) { res.status(400).json({ error: e.message }); }
+  });
+  app.post('/admin/api/ai/post', guardAi, async (req, res) => {
+    if (req.body?.confirm !== true) return res.status(400).json({ error: 'Confirm before posting.' });
+    try { res.json(await deps.ai.post(req.body)); } catch (e) { res.status(400).json({ error: e.message }); }
   });
 
   app.post('/admin/api/banner', guard(true), (req, res) => mutate(res, (o) => { o.banner = normalizeBanner(req.body || {}); }));
