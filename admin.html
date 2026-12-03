@@ -364,7 +364,7 @@ async function renderAi() {
         ${r && r.preview ? `<img src="${r.preview}" alt="Card preview" style="width:100%;max-width:420px;border-radius:14px;display:block;margin:0 auto 12px">` : `<div class="empty">${r ? esc(r.previewError || 'No picture') : 'Build a slip to see its card here.'}</div>`}
         <div class="row" style="margin-top:12px"><button class="btn pri" id="aiPost" ${r && !AI.busy ? '' : 'disabled'}>Post to channel</button></div>
         ${AI.posted ? `<div style="margin-top:14px"><p class="stat">${AI.posted.how === 'card' ? '✅ Posted to the channel as a card.' : '⚠️ The picture could not be sent, so the text went instead (' + esc(AI.posted.note || '') + ').'}</p>
-          <div class="row"><a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(AI.posted.xlink)}">Share on X</a><a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(AI.posted.shareUrl)}">Open the card page</a></div>
+          <div class="row">${AI.posted.wait && !AI.posted.ready ? '<button class="btn" disabled>Getting the X link ready…</button>' : `<a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(AI.posted.xlink)}">Share on X</a>`}<a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(AI.posted.shareUrl)}">Open the card page</a></div>
           <p class="sub" style="margin-top:8px">The X post shows the card picture under your text. X can take a few minutes to refresh a link it has seen before.</p></div>` : ''}
       </div>
     </div>`;
@@ -381,10 +381,15 @@ async function renderAi() {
   $('#aiPost').onclick = async () => {
     if (!AI.res || !confirm(`Post this ${AI.res.od.toFixed(2)} odds slip to the Telegram channel now?`)) return;
     AI.busy = true; renderAi();
-    try { AI.posted = await api('POST', '/admin/api/ai/post', { confirm: true, target: AI.res.target, legs: AI.res.legs.map(({ id, k, i }) => ({ id, k, i })) }); toast('Posted.', 'ok'); }
+    try { AI.posted = await api('POST', '/admin/api/ai/post', { confirm: true, target: AI.res.target, legs: AI.res.legs.map(({ id, k, i }) => ({ id, k, i })) }); toast('Posted.', 'ok');  if (AI.posted.wait) aiWait(AI.posted); }
     catch (e) { toast(e.message, 'bad'); }
     AI.busy = false; renderAi();
   };
+}
+
+async function aiWait(p) {
+  for (let n = 0; n < 45 && AI.posted === p; n++) { await new Promise((r) => setTimeout(r, 4000)); try { if ((await api('GET', '/admin/api/ai/ready/' + p.id)).ready) { p.ready = true; break; } } catch (e) { /* keep waiting */ } }
+  if (AI.posted === p) { p.ready = true; if (location.hash === '#/ai') renderAi(); }
 }
 
 /* ---------- login, boot ---------- */

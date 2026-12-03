@@ -6,7 +6,8 @@ import { postedSlips } from './posts.mjs';
 import { matchesFor, dayAt } from './core.mjs';
 import { sendTelegram, persistState } from './scheduler.mjs';
 import { mirror } from './social.mjs';
-import { idOfSlip, cardPng, cardCached, postCard, shareUrl } from './cards.mjs';
+import { idOfSlip, postCard, sharePage, pageLive } from './cards.mjs';
+export { pageLive };
 
 const KEYS = ['o', 'dc', 'ou', 'o15', 'bt'], GROUPS = ['win', 'dc', 'goals', 'btts'];
 const SITE = () => (process.env.SITE_URL || 'https://zurepick.com').replace(/\/$/, '');
@@ -73,9 +74,9 @@ export async function aiPost({ legs, target }) {
   try { res = await postCard(id, caption, text, sendTelegram); }
   catch (e) { postedSlips.delete(key); throw new Error('Telegram said: ' + e.message); }
   persistState().catch(() => {});
-  const url = shareUrl(id, 'open');
+  const url = await sharePage(id), wait = url.startsWith(SITE());
   mirror('slips', caption, process.env, url).catch(() => {});
-  const tweet = `${label} odds slip · total ${od.toFixed(2)} · ${chance}% combined chance`;
+  const tweet = `${label} odds slip · total ${od.toFixed(2)} · ${chance} percent combined chance`;
   const xlink = 'https://x.com/intent/post?text=' + encodeURIComponent(tweet + '\n\n' + url + '\n#FootballTips #Accumulator');
-  return { ok: true, id, how: res.how, note: res.note || null, shareUrl: url, xlink, od: Math.round(od * 100) / 100, chance };
+  return { ok: true, id, how: res.how, note: res.note || null, shareUrl: url, wait, xlink, od: Math.round(od * 100) / 100, chance };
 }

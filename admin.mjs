@@ -172,6 +172,7 @@ export function mountAdmin(app, express) {
       res.set('Cache-Control', 'no-store').json({ ...r, preview, previewError });
     } catch (e) { res.status(400).json({ error: e.message }); }
   });
+  app.get('/admin/api/ai/ready/:id', guardAi, async (req, res) => { const id = String(req.params.id); res.json({ ready: /^[sp][\w-]{4,24}$/.test(id) && await deps.ai.live(id) }); });
   app.post('/admin/api/ai/post', guardAi, async (req, res) => {
     if (req.body?.confirm !== true) return res.status(400).json({ error: 'Confirm before posting.' });
     try { res.json(await deps.ai.post(req.body)); } catch (e) { res.status(400).json({ error: e.message }); }

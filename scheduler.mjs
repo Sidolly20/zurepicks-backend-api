@@ -6,7 +6,7 @@ import * as db from './persist.mjs';
 import { mirror, fbPost } from './social.mjs';
 import { settled, MK, hm } from './render.js';
 import { combosFor } from './admin.mjs';
-import { postCard, idOfSlip, idOfPotd, shareUrl, configureCards } from './cards.mjs';
+import { postCard, idOfSlip, idOfPotd, sharePage, configureCards } from './cards.mjs';
 const T = () => process.env.TELEGRAM_BOT_TOKEN, C = () => process.env.TELEGRAM_CHAT_ID, API = () => process.env.TELEGRAM_API_BASE || 'https://api.telegram.org';
 const SITE_URL = () => (process.env.SITE_URL || 'https://zurepick.com').replace(/\/$/, '');
 export const JOBS = [{ id: 'slips', h: 7, m: 30 }, { id: 'potd', h: 8, m: 0 }, { id: 'daily', h: 23, m: 15 }]; // morning slips, morning banker, evening update (Lagos). Delete a line to stop that post.
@@ -34,7 +34,7 @@ async function morningCards(mode, now, text) {
   if (mode == 'potd') {
     const st = await dataJson('potd.json').catch(() => null); if (st && st.date && st.id) state.potd[st.date] = st;
     const id = idOfPotd(today), r = await postCard(id, text, text, sendTelegram); notes.push(r.how);
-    state.lastRun['social potd'] = { at: new Date().toISOString(), result: JSON.stringify(await mirror('potd', text, process.env, shareUrl(id, 'open'))) };
+    state.lastRun['social potd'] = { at: new Date().toISOString(), result: JSON.stringify(await mirror('potd', text, process.env, await sharePage(id))) };
   } else {
     const cs = combosFor((await matchesFor(today)).matches || [], t).filter((c) => c.legs.length && [2, 3].includes(c.target));
     for (const c of cs) {
@@ -42,7 +42,7 @@ async function morningCards(mode, now, text) {
       const head = `⚽ <b>ZurePick · ${c.target} odds slip</b>\nTotal ${c.od.toFixed(2)} · ${c.chance}% combined chance`;
       const plain = head + '\n\n' + c.legs.map((x) => `• ${hm(x.m.d)} ${hh(x.m.h)} v ${hh(x.m.a)}: ${hh(MK[x.k].n[x.i])} @${x.od.toFixed(2)}`).join('\n') + '\n\nTimes are WAT.';
       const r = await postCard(id, head + `\n\nAll tips and match previews: ${SITE_URL()}/${FOOT}`, plain + `\nAll tips and match previews: ${SITE_URL()}/${FOOT}`, sendTelegram); notes.push(r.how);
-      await mirror('slips', head, process.env, shareUrl(id, 'open')).catch(() => {});
+      await mirror('slips', head, process.env, await sharePage(id)).catch(() => {});
     }
   }
   state.lastRun['cards ' + mode] = { at: new Date().toISOString(), result: notes.join(', ') || 'none' };
@@ -103,7 +103,7 @@ export async function checkPotd(now = new Date(), deps = {}) {
       const m = ((await getMatches(p.date)).matches || []).find((x) => x.id === p.id);
       if (!m || !settled(m)) continue;
       if (now.getTime() - Date.parse(m.d) > 8 * 36e5) { state.sent[key] = 'skipped (too old)'; continue; }
-      const msg = potdResult(p, m, { site: SITE_URL() }); if (deps.send) { await send(msg); await (deps.mirror || mirror)('result', msg); } else { const id = idOfPotd(p.date), r = await postCard(id, msg, msg, sendTelegram); await mirror('result', msg, process.env, shareUrl(id, r.status)); } await lateBanker(p.date, msg, deps);
+      const msg = potdResult(p, m, { site: SITE_URL() }); if (deps.send) { await send(msg); await (deps.mirror || mirror)('result', msg); } else { const id = idOfPotd(p.date), r = await postCard(id, msg, msg, sendTelegram); await mirror('result', msg, process.env, await sharePage(id)); } await lateBanker(p.date, msg, deps);
       state.sent[key] = new Date().toISOString(); persistState().catch(() => {}); state.lastRun.potdresult = { at: new Date().toISOString(), result: 'sent' }; did = true;
     } catch (e) { state.lastRun.potdresult = { at: new Date().toISOString(), result: 'error: ' + e.message }; }
     finally { busy.delete(key); }
@@ -123,7 +123,7 @@ export async function checkSlips(now = new Date(), deps = {}) {
       const byId = new Map();
       for (const d of new Set(sl.legs.map((x) => x.date))) { cache[d] = cache[d] || ((await getMatches(d)).matches || []); cache[d].forEach((m) => byId.set(m.id, m)); }
       if (sl.legs.some((x) => { const m = byId.get(x.id); return !m || !settled(m); })) continue;
-      const msg = slipResult(sl, byId, { site: SITE_URL() }); if (deps.send) { await send(msg); await (deps.mirror || mirror)('result', msg); } else { const id = idOfSlip(sl.key), r = await postCard(id, msg, msg, sendTelegram); await mirror('result', msg, process.env, shareUrl(id, r.status)); }
+      const msg = slipResult(sl, byId, { site: SITE_URL() }); if (deps.send) { await send(msg); await (deps.mirror || mirror)('result', msg); } else { const id = idOfSlip(sl.key), r = await postCard(id, msg, msg, sendTelegram); await mirror('result', msg, process.env, await sharePage(id)); }
       state.sent[key] = new Date().toISOString(); persistState().catch(() => {}); state.lastRun.slipresult = { at: new Date().toISOString(), result: 'sent' }; n++;
     } catch (e) { state.lastRun.slipresult = { at: new Date().toISOString(), result: 'error: ' + e.message }; }
     finally { busy.delete(key); }

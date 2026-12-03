@@ -18,6 +18,7 @@ function shortFor(p, max) { if (p.length <= max) return p; const cut = p.slice(0
 export const xLink = (mode, html, url) => {
   let t = plain(html).replace(/\n18\+.*$/s, '');
   if (url) t = t.split('\n').filter((l) => !/https?:\/\//.test(l)).join('\n').trim();
+  if (url) t = t.replace(/(\d)%/g, '$1 percent');
   return 'https://x.com/intent/post?text=' + encodeURIComponent(shortFor(t, 190) + '\n\n' + (url || SITE()) + '\n' + tagsFor(mode, 2).join(' '));
 };
 
